@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tagesrahmen</title>
-<meta name="claude:search" content="Routine-App für Morgen und Abend. Man startet eine geführte Routine mit grossem Timer-Ring und Zeitleiste, öffnet Zeitungs- und Social-Media-Apps direkt, legt eigene Aufgaben mit Dauer an und plant sie in eine Routine ein. Morgens warm und hell, abends dunkelblau. Ähnlich wie Routinen-Apps oder ein Tagesplaner mit Timer.">
+<meta name="claude:search" content="Routine-App für Morgen und Abend. Man startet eine geführte Routine mit grossem Timer-Ring und Zeitleiste, öffnet Zeitungs-, Kalender- und Social-Media-Apps direkt, legt eigene Aufgaben mit Dauer an und plant sie in eine Routine ein. Morgens warm und hell, abends dunkelblau. Ähnlich wie Routinen-Apps oder ein Tagesplaner mit Timer.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -177,7 +177,10 @@ const APPS=[
 {id:'nzz',n:'NZZ',u:'shortcuts://run-shortcut?name=NZZ',c:'news'},
 {id:'yt',n:'YouTube',u:'youtube://',c:'social'},
 {id:'ig',n:'Instagram',u:'instagram://app',c:'social'},
-{id:'tt',n:'TikTok',u:'tiktok://',c:'social'}];
+{id:'tt',n:'TikTok',u:'tiktok://',c:'social'},
+{id:'kalh',n:'Termine heute',u:'shortcuts://run-shortcut?name=Termine%20heute',c:'cal'},
+{id:'kalm',n:'Termine morgen',u:'shortcuts://run-shortcut?name=Termine%20morgen',c:'cal'},
+{id:'gcal',n:'Google Kalender',u:'googlecalendar://',c:'cal'}];
 const DEF={
 abend:{name:'Abendroutine',fix:'end',end:'22:00',start:'20:30',steps:[
 {t:'Check-in',d:300,k:'checkin'},
@@ -219,6 +222,7 @@ const SK='tagesrahmen-app';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.R||!S.tasks)S=fresh();
+APPS.forEach(a=>{if(!S.apps.some(x=>x.id===a.id))S.apps.push(clone(a))});
 {const n=new Date(Date.now()-4*3600e3),day=n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();if(S.day!==day){S.day=day;S.checks={};S.energy=0;S.sleep=0;S.good=['','',''];S.focus='';S.notes='';S.run=null;S.view='home';S.mode=new Date().getHours()<12?'morgen':'abend'}
 const m=new Date();m.setDate(m.getDate()-((m.getDay()+6)%7));const wk=m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate();if(S.wk!==wk){S.wk=wk;S.week=[0,0,0,0,0]}}
 const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
@@ -239,6 +243,7 @@ const pressed=b=>`aria-pressed="${b?'true':'false'}"`;
 const app=id=>S.apps.find(a=>a.id===id);
 const chk=(id,label,extra='')=>`<li><label><input type="checkbox" data-c="${esc(id)}" ${S.checks[id]?'checked':''}><span>${esc(label)}</span></label>${extra}</li>`;
 const openA=a=>`<a class="open" href="${esc(a.u)}" rel="noopener">Öffnen</a>`;
+const calBox=id=>{const a=app(id),g=app('gcal');return a?`<div class="apps" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><a href="${esc(a.u)}" rel="noopener"><span>K</span>${esc(a.n)}</a>${g?`<a href="${esc(g.u)}" rel="noopener"><span>G</span>${esc(g.n)}</a>`:''}</div>`:''};
 const includes=(k,id)=>S.R[k].steps.some(s=>s.k==='task'&&s.tid===id);
 let ac=null;
 const initAudio=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
@@ -276,7 +281,7 @@ case'task':{const t=task(s.tid);if(!t)return '';return `${t.sub.length?`<ul clas
 case'social':return `<p class="q">Worauf hast du Lust?</p><div class="apps">${S.apps.filter(a=>a.c==='social').map(a=>`<a href="${esc(a.u)}" rel="noopener"><span>${esc(a.n.slice(0,1))}</span>${esc(a.n)}</a>`).join('')}</div>
 <p class="warn" id="warn" hidden>Noch 5 Minuten. Langsam abschliessen.</p>
 <p class="note">Der Timer läuft weiter, während du in der App bist. Wenn du zurückkommst, siehst du, wie viel Zeit noch bleibt.</p>`;
-case'prep':return `<div class="seg" style="margin:0 0 12px"><button data-a="day" data-v="ho" ${pressed(S.tomorrow==='ho')}>Morgen Home Office</button><button data-a="day" data-v="buero" ${pressed(S.tomorrow==='buero')}>Morgen Büro</button></div><ul class="chk">${PREP[S.tomorrow].map(x=>chk('prep-'+x,x)).join('')}</ul>`;
+case'prep':return `${calBox('kalm')}<div class="seg" style="margin:12px 0"><button data-a="day" data-v="ho" ${pressed(S.tomorrow==='ho')}>Morgen Home Office</button><button data-a="day" data-v="buero" ${pressed(S.tomorrow==='buero')}>Morgen Büro</button></div><ul class="chk">${PREP[S.tomorrow].map(x=>chk('prep-'+x,x)).join('')}</ul>`;
 case'journal':return `<p class="q">Was geht dir noch durch den Kopf?</p><textarea id="notes" placeholder="Einfach aufschreiben, dann ist es weg.">${esc(S.notes)}</textarea>
 <p class="q" style="margin-top:14px">3 gute Dinge von heute</p>${S.good.map((g,j)=>`<input class="in" id="good${j}" data-g="${j}" value="${esc(g)}" placeholder="${j+1}." aria-label="Gutes Ding ${j+1}">`).join('')}`;
 case'breathe':return `<div class="orbwrap"><div id="orb"></div></div><p id="ph">Einatmen · 4</p><p class="note" style="text-align:center">4-7-8 Atmung: 4 ein, 7 halten, 8 aus. Bildschirm dunkel, Handy weg.</p>`;
@@ -284,7 +289,7 @@ case'wake':return `<ul class="chk">${chk(id('w'),'Glas Wasser trinken')}${chk(id
 case'list':return `<ul class="chk">${(s.items||[]).map((x,j)=>chk(id(j),x)).join('')}</ul>`;
 case'training':return `<a class="train" href="${TRAIN}" rel="noopener">${s.part==='warm'?'Aufwärmen in der Trainings-App starten':'Krafttraining in der Trainings-App starten'}</a>
 <p class="note" style="text-align:center">${s.part==='warm'?'12 Übungen am Stück, 7:32 Minuten.':'Vorschlag aus der Power Move Matrix. Zählt automatisch für die Woche.'}</p>`;
-case'plan':return `<p class="q">Das Wichtigste heute</p><input class="in" id="focus" value="${esc(S.focus)}" placeholder="Eine Sache" aria-label="Das Wichtigste heute"><ul class="chk" style="margin-top:12px">${chk(id('k'),'Termine angeschaut')}</ul>`;
+case'plan':return `<p class="q">Das Wichtigste heute</p><input class="in" id="focus" value="${esc(S.focus)}" placeholder="Eine Sache" aria-label="Das Wichtigste heute">${calBox('kalh')}<ul class="chk" style="margin-top:12px">${chk(id('k'),'Termine angeschaut')}</ul>`;
 default:return s.tip?`<p class="hint">${esc(s.tip)}</p>`:'';
 }}
 
@@ -341,7 +346,7 @@ ${R.fix==='end'?`<div class="stline"><label class="lbl" for="eend">Licht aus um<
 <p class="note">Aufgaben planst du im Tab Aufgaben ein. Hier kannst du sie verschieben oder wieder entfernen.</p>
 <p style="margin-top:12px"><button class="btn2" data-a="reset">Diesen Ablauf zurücksetzen</button></p>
 <h2 class="sec">Apps auf dem Home-Bildschirm</h2>
-<p class="note" style="margin-top:6px">YouTube, Instagram und TikTok öffnen direkt. Für Tagblatt, Anzeiger und NZZ legst du in der App Kurzbefehle je einen Kurzbefehl «App öffnen» mit genau diesem Namen an.</p>
+<p class="note" style="margin-top:6px">YouTube, Instagram und TikTok öffnen direkt. Tagblatt, Anzeiger, NZZ, Termine heute und Termine morgen laufen über Kurzbefehle mit genau diesem Namen.</p>
 ${S.apps.map(a=>`<div class="al"><input class="in" id="an${a.id}" data-af="n" data-id="${a.id}" value="${esc(a.n)}" aria-label="App-Name"><input class="in" id="au${a.id}" data-af="u" data-id="${a.id}" value="${esc(a.u)}" aria-label="Link zur App ${esc(a.n)}"></div>`).join('')}
 </div>`}
 
