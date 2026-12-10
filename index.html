@@ -245,6 +245,7 @@ label.q{display:block;margin:12px 0 0}
 .toast{z-index:30!important}
 .dz,.cd .dz,.leg .dz{background:#9b7fe3}
 .seg4 button{font-size:15px;padding:0 2px}
+.tpl{white-space:pre-wrap;font:15px/1.45 "Nunito Sans",system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0 0;max-height:260px;overflow:auto;-webkit-user-select:text;user-select:text}
 .big2{min-height:48px;border-radius:14px;font-size:16px}
 .unit .open{display:grid;place-items:center}
 @media(max-width:380px){.ed li{grid-template-columns:minmax(0,1fr) 4.4em 40px 40px 40px}.ed time{display:none}.ctl{grid-template-columns:48px 1fr 1fr 1.2fr}.nav button{font-size:12px}}
@@ -282,6 +283,7 @@ abend:{name:'Abendroutine',fix:'end',end:'22:00',start:'20:30',steps:[
 {t:'Zeitung lesen',d:900,k:'news',papers:['tagblatt','anzeiger']},
 {t:'Social Media',d:1200,k:'social'},
 {t:'Morgen vorbereiten',d:300,k:'prep'},
+{t:'Tagebuch (monkkee)',d:600,k:'monk',tpl:'pm'},
 {t:'Gedanken ablegen',d:600,k:'journal'},
 {t:'Atmen im Bett',d:600,k:'breathe'},
 {t:'Gute Nacht',d:0,k:'night'}]},
@@ -295,7 +297,7 @@ ho:{name:'Morgen Home Office',fix:'start',start:'06:00',target:'08:00',steps:[
 {t:'Frühstück machen',d:1200,k:'bf',items:['Frühstück zubereiten','Tisch decken']},
 {t:'Frühstück + Zeitung',d:1800,k:'news',papers:['nzz','tagblatt']},
 {t:'Haushalt & Familie',d:600,k:'list',items:['Küche kurz aufräumen','Teenager verabschieden']},
-{t:'Tagebuch (monkkee)',d:600,k:'monk'},
+{t:'Tagebuch (monkkee)',d:600,k:'monk',tpl:'am'},
 {t:'Tagesblick',d:600,k:'plan'},
 {t:'Puffer',d:0,k:'fill',tip:'Kaffee, durchatmen. Um 8:00 startest du.'},
 {t:'Bereit',d:0,k:'done'}]},
@@ -308,10 +310,12 @@ buero:{name:'Morgen Büro',fix:'start',start:'05:30',target:'06:45',steps:[
 {t:'Duschen & Anziehen',d:1200,k:'list',items:['Duschen','Anziehen']},
 {t:'Frühstück machen',d:1200,k:'bf',items:['Frühstück zubereiten','In die Box packen']},
 {t:'Frühstück einpacken + Tasche',d:300,k:'list',items:['Frühstück aus dem Kühlschrank','Tasche, Schlüssel, Handy']},
-{t:'Tagebuch (monkkee)',d:300,k:'monk'},
+{t:'Tagebuch (monkkee)',d:300,k:'monk',tpl:'am'},
 {t:'Tagesblick',d:420,k:'plan'},
 {t:'Puffer',d:0,k:'fill',tip:'Schuhe, Jacke. Um 6:45 gehts los. Zeitung unterwegs oder am Abend.'},
 {t:'Los gehts',d:0,k:'done'}]}};
+const TPL={am:'Ich bin dankbar für\n\n1.\n\n2.\n\n3.\n\nPositive Erinnerung der letzten 24h\n\n- \n\nWas würde diesen Tag wundervoll machen?\n\n1.\n\n2.\n\n3.\n\nPositive Bestärkung für heute:\n\n',
+pm:'Schlichte Version\n\nSpass - worüber habe ich heute gelacht?\n\nNicht perfekt gelaufen?\n\nWie verbessere ich es?\n\nGefühle, Gedanken, Fazit\n\nWas sagt der Geschäftige dazu? Der Konsequente? Der Beziehungsorientierte? Der Gemütliche?\n\nWie hätte ich den Tag für mich angenehmer gestalten können?\n\n***Wenn noch Zeit***\n\nHabe ich etwas verdrängt? Wo habe ich nicht hingesehen? Halte ich etwas zu lange aus?\n\nHabe ich Tunnelstrategie erlebt?\n'};
 const PREP={buero:['Frühstück vorbereiten, in den Kühlschrank','Trainingskleider bereitlegen','Protein-Snack bereitstellen','Tasche packen','Wecker auf 5:30'],ho:['Trainingskleider bereitlegen','Protein-Snack bereitstellen','Wecker auf 6:00']};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const fresh=()=>({mode:new Date().getHours()<12?'morgen':'abend',today:'ho',tomorrow:'ho',R:clone(DEF),apps:clone(APPS),
@@ -320,7 +324,7 @@ checks:{},log:{},ttab:'kraft',rvt:'cal',focus:'',view:'home',run:null,ek:'abend'
 const pad=n=>String(n).padStart(2,'0');
 const kOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dk=()=>kOf(new Date(Date.now()-4*3600e3));
-const SK='tagesrahmen-v3';
+const SK='tagesrahmen-v4';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.R||!S.tasks)S=fresh();
@@ -355,6 +359,7 @@ const app=id=>S.apps.find(a=>a.id===id);
 const chk=(id,label,extra='')=>`<li><label><input type="checkbox" data-c="${esc(id)}" ${S.checks[id]?'checked':''}><span>${esc(label)}</span></label>${extra}</li>`;
 const openA=a=>`<a class="open" href="${esc(a.u)}" rel="noopener">Öffnen</a>`;
 const calBox=id=>{const a=app(id),g=app('gcal');return a?`<div class="apps" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><a href="${esc(a.u)}" rel="noopener"><span>K</span>${esc(a.n)}</a>${g?`<a href="${esc(g.u)}" rel="noopener"><span>G</span>${esc(g.n)}</a>`:''}</div>`:''};
+const tplOf=k=>(S.tpl&&typeof S.tpl[k]==='string'&&S.tpl[k].trim())?S.tpl[k]:TPL[k];
 const includes=(k,id)=>S.R[k].steps.some(s=>s.k==='task'&&s.tid===id);
 let ac=null;
 const initAudio=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
@@ -407,9 +412,9 @@ const QS=[['f','Ich fühle mich'],['h','Meine Highlights von letzter Woche'],['t
 const T_DEF={skate:[],refl:[
 {d:'2026-11-23',f:'Sehr gut',h:'Ich konnte den linken Flieger bis auf 10 cm',t:'Keine letzte Woche',g:'Meinen linken Flieger und einen höheren Dreier-Sprung',j:'Auf dem Eis zu sein'},
 {d:'2026-12-07',f:'Stärker als sonst',h:'Ich kann besser Kanten fahren',t:'Ich kann den Einlauf in die Pirouette auf einem Bein üben und dann die Drehung auf zwei machen',g:'Die Pirouette',j:'Alles weiter zu üben'}],
-done:{},wk:0,sh:{},rest:20,extra:[]};
+done:{},wk:0,sh:{},rest:20,prog:[]};
 let TS;try{TS=Object.assign(clone(T_DEF),JSON.parse(localStorage.getItem('tt1')||'{}'))}catch(e){TS=clone(T_DEF)}
-const tfix=()=>{if(!Array.isArray(TS.wuLog))TS.wuLog=TS.wu?[TS.wu]:[];if(!Array.isArray(TS.extra))TS.extra=[];if(!Array.isArray(TS.skate))TS.skate=[];if(!Array.isArray(TS.refl))TS.refl=[];if(!TS.done)TS.done={};if(!TS.sh)TS.sh={}};
+const tfix=()=>{if(!Array.isArray(TS.wuLog))TS.wuLog=TS.wu?[TS.wu]:[];if(!Array.isArray(TS.prog))TS.prog=[];if(!Array.isArray(TS.skate))TS.skate=[];if(!Array.isArray(TS.refl))TS.refl=[];if(!TS.done)TS.done={};if(!TS.sh)TS.sh={}};
 tfix();
 const tsave=()=>{try{localStorage.setItem('tt1',JSON.stringify(TS))}catch(e){}};
 const D0=s=>new Date(s+'T12:00:00');
@@ -433,7 +438,7 @@ function acts(){const a=[];
 Object.keys(TS.done).forEach(k=>a.push({d:TS.done[k],k:'k',t:'Krafteinheit '+k.split('-')[2]}));
 TS.wuLog.forEach(d=>a.push({d,k:'a',t:'Aufwärmen'}));
 TS.skate.forEach(x=>a.push({d:x.d,k:'e',t:x.t,m:+x.m||0,n:x.n}));
-TS.extra.forEach(x=>a.push({d:x.d,k:'z',t:x.t,m:+x.m||0,n:x.n}));
+TS.prog.forEach(x=>a.push({d:x.d,k:'z',t:x.n,m:+x.m||0}));
 return a}
 
 function vKraft(){
@@ -464,16 +469,27 @@ return `<p class="sub">${wkN} Einheit${wkN==1?'':'en'} diese Woche</p>
 <p><button class="btn1 full" data-a="iceAdd">Training speichern</button></p></section>
 <section class="card"><h3>Verlauf</h3>${TS.skate.length?TS.skate.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,40).map(x=>`<div class="log"><div><b>${esc(x.t)}</b> <span class="m">${fmtD(x.d)}${x.m?' · '+esc(x.m)+' min':''}</span>${x.n?`<div class="m">${esc(x.n)}</div>`:''}</div><button class="x" data-a="iceDel" data-id="${esc(x.id)}" aria-label="Eintrag löschen">✕</button></div>`).join(''):'<p class="m">Noch kein Training erfasst.</p>'}</section>`}
 
+const PROG=[
+{id:'face',n:'Gesichtsgymnastik',rest:0,rounds:1,ex:[['Hals Schildkröte',30],['Hals Hände an Backe, Kinn nach unten',30],['Hals Zunge raus',30],['Hals Apfelbiss',30],['Kinn Faust unter Kinn',30],['Kinn Zunge an Gaumen',30],['Kinn Mundwinkel Finger nach oben',30],['Kinn Eichhörnchen',30],['Mund Kuss',30],['Mund U sagen',30],['Mund Oberlippe über Zähne spannen',30],['Mund O Marilyn',30],['Augen unter Auge spannen',30],['Augen Backenzähne, Hände Schläfe',30],['Augen zudrücken',30],['Augen aufreissen 20x',30],['Augen rollen',30],['Wangen Grinsen',30],['Wangen O Lachen',30],['Wangen Lachen, Hände Wangen',30],['Wangen Lift',30],['Stirn Fäuste neben Augenbrauen',30]]},
+{id:'back',n:'Unterer Rücken stärken',rest:10,rounds:2,ex:[['Bird Dog',40],['Dead Bug',40],['Glute Bridge auf einem Bein',40],['Hip Thrust',40],['Clamshells',40],['Einbeinige Kniebeugen',40],['Step Ups',40],['Plank',40],['Side Plank',40]]},
+{id:'feet',n:'Füsse',rest:0,rounds:1,sw:5,ex:[['Knien',240],['Mit Golfball stehen (links)',180],['Mit Golfball stehen (rechts)',180,1],['Unterschenkel abrollen (links)',240],['Unterschenkel abrollen (rechts)',240,1],['Füsse zusammen, Zehen zusammen',180],['Füsse krallen',180]]},
+{id:'stretch',n:'Dehnen',rest:10,rounds:1,ex:[['Dehnübung 1',45],['Dehnübung 2',45],['Dehnübung 3',45],['Dehnübung 4',45],['Dehnübung 5',45],['Dehnübung 6',45]]}];
+function progSteps(p){const st=[],N=p.ex.length*p.rounds;let k=0;
+st.push({n:'Bereit machen',c:'Erste Übung: '+p.ex[0][0],s:10,k:'rest',lab:p.n,nh:1,say:'Gleich geht’s los. '+p.n+'. Erste Übung: '+p.ex[0][0]});
+for(let r=1;r<=p.rounds;r++)p.ex.forEach((e,i)=>{
+if(e[2])st.push({n:'Seiten wechseln',c:'Als Nächstes: '+e[0],s:p.sw||5,k:'rest',lab:'Seiten wechseln',nh:1,say:'Seiten wechseln'});
+else if(k>0&&p.rest)st.push({n:'Ruhe',c:'Als Nächstes: '+e[0],s:p.rest,k:'rest',lab:'Ruhe',nh:1,say:'Ruhe. Als Nächstes: '+e[0]});
+k++;st.push({n:e[0],c:'',s:e[1],k:'ex',nh:1,lab:'Übung '+k+' von '+N+(p.rounds>1?' · Runde '+r:'')})});
+return st}
+const progTot=p=>progSteps(p).slice(1).reduce((a,s)=>a+s.s,0);
 function vZusatz(){
-const t=kOf(new Date()),names=[...new Set(TS.extra.slice().reverse().map(x=>x.t))].slice(0,8),wkN=TS.extra.filter(x=>WKY(D0(x.d))===WKc()).length;
-return `<p class="sub">${wkN} Zusatztraining${wkN==1?'':'s'} diese Woche</p>
-<section class="card"><label class="q mt0" for="zxT">Was hast du gemacht?</label><input class="in" id="zxT" placeholder="z. B. Joggen, Velo, Yoga, Schwimmen">
-${names.length?`<div class="chips" style="margin-top:10px">${names.map(n=>`<button data-a="zxPick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
-<label class="q" for="zxD">Datum</label><input class="in" type="date" id="zxD" value="${t}">
-<label class="q" for="zxM">Dauer in Minuten (optional)</label><input class="in" type="number" id="zxM" inputmode="numeric" min="0">
-<label class="q" for="zxN">Notiz (optional)</label><textarea class="in" id="zxN"></textarea>
-<p><button class="btn1 full" data-a="zxAdd">Zusatztraining speichern</button></p></section>
-<section class="card"><h3>Verlauf</h3>${TS.extra.length?TS.extra.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,40).map(x=>`<div class="log"><div><b>${esc(x.t)}</b> <span class="m">${fmtD(x.d)}${x.m?' · '+esc(x.m)+' min':''}</span>${x.n?`<div class="m">${esc(x.n)}</div>`:''}</div><button class="x" data-a="zxDel" data-id="${esc(x.id)}" aria-label="Eintrag löschen">✕</button></div>`).join(''):'<p class="m">Noch kein Zusatztraining erfasst.</p>'}</section>`}
+const wk=TS.prog.filter(x=>WKY(D0(x.d))===WKc());
+return `<p class="sub">${wk.length} Zusatztraining${wk.length==1?'':'s'} diese Woche</p>
+${PROG.map(p=>{const n=wk.filter(x=>x.id===p.id).length,last=TS.prog.filter(x=>x.id===p.id).map(x=>x.d).sort().pop();return `<section class="card"><div class="rowsp"><h3>${esc(p.n)}</h3><span class="m nw">${fmtT(progTot(p))} min</span></div>
+<p class="m">${p.ex.length} Übungen${p.rounds>1?' · '+p.rounds+' Runden':''}${p.rest?' · '+p.rest+' s Ruhe':''}${n?' · diese Woche '+n+'×':''}${last?' · zuletzt '+D0(last).toLocaleDateString('de-CH',{day:'numeric',month:'short'}):''}</p>
+<button class="btn1 full" data-a="progStart" data-v="${p.id}">Starten</button>
+<details><summary class="m">Übungen ansehen</summary>${p.ex.map(e=>`<div class="log"><span>${esc(e[0])}</span><span class="m">${fmtT(e[1])}</span></div>`).join('')}</details></section>`}).join('')}
+<p class="note">Mit Sprachansage. Dabei pausiert deine Musik oder dein Podcast.</p>`}
 
 function vRefl(){
 return `<p class="sub">Einmal pro Woche, zum Beispiel am Montag.${reflThisWeek()?' <b class="ok">Diese Woche erledigt ✓</b>':''}</p>
@@ -515,21 +531,21 @@ return `<section class="card hero"><div class="big">${ms[0]}</div><h3>${ms[1]}</
 /* Timer-Overlay */
 let TA=null,TT=null,WL=null,lastFin=null;
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
-function tbeep(f,ms){try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const o=TA.createOscillator(),g=TA.createGain(),t0=TA.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.12,t0);g.gain.exponentialRampToValueAtTime(.001,t0+ms/1000);o.connect(g);g.connect(TA.destination);o.start();o.stop(t0+ms/1000)}catch(e){}}
-function say(){return false}
+function tbeep(){try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const o=TA.createOscillator(),g=TA.createGain(),t0=TA.currentTime;o.type='sine';o.frequency.value=1760;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.008);g.gain.setValueAtTime(.18,t0+.11);g.gain.linearRampToValueAtTime(0,t0+.12);o.connect(g);g.connect(TA.destination);o.start(t0);o.stop(t0+.13)}catch(e){}}
+function say(t){if(!TT||!TT.voice||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=(speechSynthesis.getVoices()||[]).find(v=>v.lang&&v.lang.indexOf('de')==0);if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
 function cue(t,f,ms){if(!say(t))tbeep(f,ms)}
-function stopSay(){}
-const speaking=()=>false;
+function stopSay(){try{if('speechSynthesis' in window&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(e){}}
+const speaking=()=>{try{return !!(TT&&TT.voice&&speechSynthesis.speaking)}catch(e){return false}};
 function startW(u){trSel=u;const ex=session(u),n=ex.length,st=[];
 st.push({n:'Bereit machen',c:'Erste Übung: '+ex[0].n+'. '+ex[0].c,s:20,k:'rest',im:ex[0].n,lab:'Gleich geht’s los',say:'Gleich geht’s los. Erste Übung: '+ex[0].n+'. '+ex[0].c});
 ex.forEach((e,i)=>{st.push({n:e.n,c:e.c,s:e.s,r:e.r,k:'ex',im:e.n,lab:'Übung '+(i+1)+' von '+n});
 if(TS.rest&&i<n-1){const x=ex[i+1];st.push({n:'Pause',c:'Als Nächstes: '+x.n+'. '+x.c,s:TS.rest,k:'rest',im:x.n,lab:'Pause',say:'Pause. Als Nächstes: '+x.n+'. '+x.c})}});
 runSteps(st,'w')}
 function startWU(){runSteps(wuSteps(),'wu')}
-function runSteps(st,kind){
+function runSteps(st,kind,prog){
 try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(e){}
 let a=0;const pre=st.map(s=>{const q=a;a+=s.s;return q});
-TT={st,pre,tot:a,kind,i:0,paused:false,hd:false,last:-1,hl:-1};
+TT={st,pre,tot:a,kind,prog,voice:kind==='p',i:0,paused:false,hd:false,last:-1,hl:-1};
 $('#ov').innerHTML='<div class="otop"><span class="clk">'+hhmm()+'</span><span>Gesamt <b>'+fmtT(a)+'</b></span><span>Rest <b id="otr"></b></span></div><div class="pbar"><i id="otp"></i></div><div id="obd"></div>';
 tbegin();$('#ov').classList.add('show');TT.h=setInterval(ttick,200)}
 function tbegin(){const s=TT.st[TT.i];TT.end=Date.now()+s.s*1000;TT.hd=false;TT.last=-1;TT.hl=-1;TT.paused=false;
@@ -543,14 +559,16 @@ function ttick(){if(!TT||TT.paused)return;const s=TT.st[TT.i],rem=(TT.end-Date.n
 const tt=$('#ott');if(!tt)return;tt.textContent=c;$('#opb').style.width=(100-rem/s.s*100)+'%';
 const el=TT.pre[TT.i]+(s.s-Math.max(0,rem));$('#otr').textContent=fmtT(TT.tot-el);$('#otp').style.width=(el/TT.tot*100)+'%';
 const ck=document.querySelector('#ov .clk');if(ck)ck.textContent=hhmm();
-if(s.k=='ex'&&!s.nh&&!TT.hd&&rem<=s.s/2){TT.hd=true;tbeep(880,150);$('#ofl').textContent='Halbzeit – Seite wechseln';setTimeout(()=>{const f=$('#ofl');if(f)f.textContent=''},3000)}
+if(s.k=='ex'&&!s.nh&&!TT.hd&&rem<=s.s/2){TT.hd=true;tbeep();$('#ofl').textContent='Halbzeit – Seite wechseln';setTimeout(()=>{const f=$('#ofl');if(f)f.textContent=''},3000)}
 if(c<=3&&c>0&&c!=TT.last){TT.last=c;if(!(s.k=='rest'&&speaking()))cue(String(c),700,120)}
 if(rem<=0)tnxt()}
 function tnxt(){TT.i++;if(TT.i>=TT.st.length)return tfin();tbegin()}
 function tpz(){if(!TT.paused){TT.paused=true;TT.rem=TT.end-Date.now();stopSay();$('#opz').textContent='Weiter'}else{TT.paused=false;TT.end=Date.now()+TT.rem;$('#opz').textContent='Pause'}}
 function tstop(){if(TT)clearInterval(TT.h);TT=null;stopSay();try{WL&&WL.release()}catch(e){}$('#ov').classList.remove('show')}
-function tfin(){const kd=TT.kind;clearInterval(TT.h);TT=null;try{WL&&WL.release()}catch(e){}
+function tfin(){const kd=TT.kind,pg=TT.prog,tm=Math.round(TT.tot/60),vc=TT.voice;clearInterval(TT.h);TT=null;try{WL&&WL.release()}catch(e){}
 const today=kOf(new Date());lastFin=kd;
+if(kd=='p'){TS.prog.push({d:today,id:pg.id,n:pg.n,m:tm});tsave();if(vc){try{const u=new SpeechSynthesisUtterance('Geschafft! Gut gemacht.');u.lang='de-DE';speechSynthesis.speak(u)}catch(e){tbeep()}}else tbeep();
+$('#ov').innerHTML='<div id="obd"><div class="on">Geschafft!</div><div class="oc">'+esc(pg.n)+' ist erledigt.</div><div class="orow"><button class="btn1" data-a="tClose">Weiter</button></div></div>';return}
 if(kd=='wu'){TS.wu=today;TS.wuLog.push(today);tsave();cue('Aufwärmen geschafft. Viel Spass beim Training!',988,700);
 $('#ov').innerHTML='<div id="obd"><div class="on">Aufgewärmt!</div><div class="oc">Jetzt kannst du mit dem Krafttraining starten.</div><div class="orow"><button class="btn1" data-a="tClose">Weiter</button></div></div>';return}
 cue('Geschafft! Gut gemacht.',988,700);TS.done[WKc()+'-'+trSel]=today;tsave();
@@ -597,11 +615,11 @@ case'journal':return `<p class="q">Was geht dir noch durch den Kopf?</p><textare
 case'breathe':return `<div class="orbwrap"><div id="orb"></div></div><p id="ph">Einatmen · 4</p><p class="note" style="text-align:center">4-7-8 Atmung: 4 ein, 7 halten, 8 aus. Bildschirm dunkel, Handy weg.</p>`;
 case'wake':return `<ul class="chk">${chk(id('w'),'Glas Wasser trinken')}${chk(id('l'),'Licht an')}</ul><p class="q" style="margin-top:14px">Wie gut hast du geschlafen?</p><div class="scale">${[1,2,3,4,5].map(n=>`<button data-a="sleep" data-v="${n}" ${pressed(L().sleep===n)}>${n}</button>`).join('')}</div>`;
 case'list':case'bf':return `<ul class="chk">${(s.items||[]).map((x,j)=>chk(id(j),x)).join('')}</ul>`;
-case'monk':{const a=app('monk');return `${S.monkTpl?`<div class="unit"><button class="btn1" data-a="monkCopy">1. Vorlage kopieren</button>${a?`<a class="open big2" href="${esc(a.u)}" rel="noopener">2. monkkee öffnen</a>`:''}</div>
-<ul class="chk" style="margin-top:12px">${chk(id('n'),'Neuen Eintrag erstellen und Vorlage einfügen')}${chk(id('s'),'Geschrieben')}</ul>`:
-`${a?`<a class="train full" href="${esc(a.u)}" rel="noopener" style="display:block">monkkee öffnen</a>`:''}<ul class="chk" style="margin-top:12px">${chk(id('l'),'Einloggen (Passwort aus dem iPhone-Schlüsselbund)')}${chk(id('o'),'Eintrag «Morgenroutine Vorlage» öffnen, Text kopieren')}${chk(id('n'),'Neuen Eintrag erstellen, Text einfügen')}${chk(id('s'),'Geschrieben')}</ul>
-<p class="note">Tipp: Kopiere den Vorlagentext einmal unter Anpassen → monkkee-Vorlage. Dann reicht hier ein Tipp aufs Kopieren.</p>`}`}
-case'training':{if(s.part==='warm'){const ok=TS.wu===kOf(new Date());return `<button class="train full" data-a="wu">${ok?'Aufwärmen nochmals starten':'Aufwärmen starten'}</button><p class="note" style="text-align:center">${ok?'Heute schon gemacht ✓ ':''}${WU.length} Übungen am Stück, ${fmtT(wuTot())} Minuten. Mit Sprachansage.</p>`}
+case'monk':{const a=app('monk'),tk=s.tpl||'am',tx=tplOf(tk);return `<div class="unit"><button class="btn1" data-a="monkCopy" data-v="${tk}">1. Text kopieren</button>${a?`<a class="open big2" href="${esc(a.u)}" rel="noopener">2. monkkee öffnen</a>`:''}</div>
+<p class="note">Neuen Eintrag erstellen, Text einfügen und schreiben.</p>
+<pre class="tpl">${esc(tx)}</pre>
+<ul class="chk" style="margin-top:12px">${chk(id('s'),'Geschrieben')}</ul>`}
+case'training':{if(s.part==='warm'){const ok=TS.wu===kOf(new Date());return `<button class="train full" data-a="wu">${ok?'Aufwärmen nochmals starten':'Aufwärmen starten'}</button><p class="note" style="text-align:center">${ok?'Heute schon gemacht ✓ ':''}${WU.length} Übungen am Stück, ${fmtT(wuTot())} Minuten. Mit Pieptönen, deine Musik läuft weiter.</p>`}
 const u=nextUnit(),ex=session(u),dn=TS.done[WKc()+'-'+u];return `<button class="train full" data-a="unitStart" data-v="${u}">Einheit ${u} starten · ${fmtT(totalS(ex))} min</button><p class="note">${ex.map(e=>esc(e.n)).join(', ')}</p><p class="note">${doneN().length} von 5 Einheiten diese Woche${dn?' · Einheit '+u+' ✓':''}</p>`}
 case'plan':return `<p class="q">Das Wichtigste heute</p><input class="in" id="focus" value="${esc(S.focus)}" placeholder="Eine Sache" aria-label="Das Wichtigste heute">${calBox('kalh')}<ul class="chk" style="margin-top:12px">${chk(id('k'),'Termine angeschaut')}</ul>`;
 default:return s.tip?`<p class="hint">${esc(s.tip)}</p>`:'';
@@ -661,9 +679,10 @@ ${R.fix==='end'?`<div class="stline"><label class="lbl" for="eend">Licht aus um<
 <h2 class="sec">Apps auf dem Home-Bildschirm</h2>
 <p class="note" style="margin-top:6px">YouTube, Instagram, TikTok und monkkee öffnen direkt. Tagblatt, Anzeiger, NZZ, Termine heute und Termine morgen laufen über Kurzbefehle mit genau diesem Namen.</p>
 ${S.apps.map(a=>`<div class="al"><input class="in" id="an${a.id}" data-af="n" data-id="${a.id}" value="${esc(a.n)}" aria-label="App-Name"><input class="in" id="au${a.id}" data-af="u" data-id="${a.id}" value="${esc(a.u)}" aria-label="Link zur App ${esc(a.n)}"></div>`).join('')}
-<h2 class="sec">monkkee-Vorlage</h2>
-<p class="note" style="margin-top:6px">Füge hier einmal den Text deines Eintrags «Morgenroutine Vorlage» ein. Im Schritt «Tagebuch» kopierst du ihn dann mit einem Tipp. Er bleibt nur auf deinem iPhone gespeichert.</p>
-<textarea class="in" id="monkTpl" style="margin-top:8px;min-height:140px" aria-label="monkkee-Vorlage">${esc(S.monkTpl||'')}</textarea>
+<h2 class="sec">Tagebuch-Texte</h2>
+<p class="note" style="margin-top:6px">Diese Texte kopierst du im Schritt «Tagebuch» mit einem Tipp. Hier kannst du sie ändern.</p>
+<label class="q" for="tplam">Morgen</label><textarea class="in" id="tplam" data-tpl="am" style="min-height:200px">${esc(tplOf('am'))}</textarea>
+<label class="q" for="tplpm">Abend</label><textarea class="in" id="tplpm" data-tpl="pm" style="min-height:200px">${esc(tplOf('pm'))}</textarea>
 <h2 class="sec">Daten sichern</h2>
 <p class="note" style="margin-top:6px">Kopiere den Text und heb ihn z. B. in einer Notiz auf. Zum Wiederherstellen einfügen und auf «Laden» tippen. Auch eine Sicherung aus der alten Trainings-App kannst du hier laden.</p>
 <textarea class="in" id="bk" style="margin-top:8px" aria-label="Datensicherung"></textarea>
@@ -739,7 +758,7 @@ else if(a==='prev'){if(S.run.i>0)goStep(S.run.k,S.run.i-1)}
 else if(a==='pause'){const r=S.run;if(r.paused){r.t0=Date.now();r.paused=false}else{r.base=leftOf(r);r.paused=true}}
 else if(a==='plus'){S.run.base+=300;S.run.rang=0;S.run.warn=0;upd();save();return}
 else if(a==='bf'){S.bf=S.bf||{};S.bf[S.today]=v;if(S.run&&S.run.k===S.today)S.run=null}
-else if(a==='monkCopy'){try{navigator.clipboard.writeText(S.monkTpl||'').then(()=>toast('Vorlage kopiert'),()=>toast('Kopieren nicht möglich'))}catch(e){toast('Kopieren nicht möglich')}return}
+else if(a==='monkCopy'){const tx=tplOf(v);try{navigator.clipboard.writeText(tx).then(()=>toast('Text kopiert'),()=>toast('Kopieren nicht möglich, bitte Text markieren'))}catch(e){toast('Kopieren nicht möglich, bitte Text markieren')}return}
 else if(a==='goTrain'){S.view='train';S.ttab=v;window.scrollTo(0,0)}
 else if(a==='ttab'){S.ttab=v}
 else if(a==='wu'){initAudio();startWU();return}
@@ -750,9 +769,7 @@ else if(a==='unitSel'){trSel=+v}
 else if(a==='shuffle'){const k=WKc()+'-'+trSel;TS.sh[k]=(TS.sh[k]||0)+1;tsave()}
 else if(a==='undoUnit'){delete TS.done[WKc()+'-'+trSel];tsave()}
 else if(a==='iceType'){iceSel=+v}
-else if(a==='zxPick'){$('#zxT').value=v;return}
-else if(a==='zxAdd'){const nm=$('#zxT').value.trim();if(!nm){$('#zxT').focus();return}TS.extra.push({id:String(Date.now()),d:$('#zxD').value||kOf(new Date()),t:nm,m:$('#zxM').value,n:$('#zxN').value.trim()});tsave();toast('Zusatztraining gespeichert')}
-else if(a==='zxDel'){TS.extra=TS.extra.filter(x=>x.id!==tid);tsave()}
+else if(a==='progStart'){const p=PROG.find(x=>x.id===v);if(p)runSteps(progSteps(p),'p',p);return}
 else if(a==='iceAdd'){TS.skate.push({id:String(Date.now()),d:$('#iceD').value||kOf(new Date()),t:allTypes()[iceSel],m:$('#iceM').value,n:$('#iceN').value.trim()});tsave();toast('Training gespeichert')}
 else if(a==='iceDel'){TS.skate=TS.skate.filter(x=>x.id!==tid);tsave()}
 else if(a==='reflAdd'){const r={d:kOf(new Date())};let any=false;QS.forEach(q=>{r[q[0]]=$('#r_'+q[0]).value.trim();if(r[q[0]])any=true});if(!any)return;TS.refl=TS.refl.filter(x=>x.d!==r.d);TS.refl.push(r);tsave();toast('Reflexion gespeichert')}
@@ -793,7 +810,7 @@ document.addEventListener('input',e=>{const t=e.target;
 if(t.id==='notes')L().notes=t.value;
 else if(t.dataset.g){const l=L();l.good=l.good||['','',''];l.good[+t.dataset.g]=t.value}
 else if(t.id==='focus')S.focus=t.value;
-else if(t.id==='monkTpl')S.monkTpl=t.value;
+else if(t.dataset.tpl){S.tpl=S.tpl||{};S.tpl[t.dataset.tpl]=t.value}
 else if(t.dataset.f==='t')S.R[S.ek].steps[+t.dataset.i].t=t.value;
 else if(t.dataset.tf==='t'){const x=task(t.dataset.id);if(x)x.t=t.value}
 else if(t.dataset.tf==='s'){const x=task(t.dataset.id);if(x)x.sub=t.value.split('\n').map(z=>z.trim()).filter(Boolean)}
