@@ -276,7 +276,8 @@ const APPS=[
 {id:'kalh',n:'Termine heute',u:'shortcuts://run-shortcut?name=Termine%20heute',c:'cal'},
 {id:'kalm',n:'Termine morgen',u:'shortcuts://run-shortcut?name=Termine%20morgen',c:'cal'},
 {id:'gcal',n:'Google Kalender',u:'googlecalendar://',c:'cal'},
-{id:'monk',n:'monkkee',u:'https://my.monkkee.com/',c:'diary'}];
+{id:'monk',n:'monkkee',u:'https://my.monkkee.com/',c:'diary'},
+{id:'soc',n:'Social Media (Timer)',u:'shortcuts://run-shortcut?name=Social%20Media',c:'socstart'}];
 const DEF={
 abend:{name:'Abendroutine',fix:'end',end:'22:00',start:'20:30',steps:[
 {t:'Check-in',d:300,k:'checkin'},
@@ -616,9 +617,10 @@ ${L().energy?`<p class="hint">${L().energy<=2?'Müder Abend: Aufgabe kurz halten
 case'news':return `<ul class="chk">${(s.papers||[]).map(p=>{const a=app(p);return a?chk('news-'+k+'-'+p,a.n,openA(a)):''}).join('')}</ul>`;
 case'task':{const t=task(s.tid);if(!t)return '';return `${t.sub.length?`<ul class="chk">${t.sub.map((x,j)=>chk('task-'+t.id+'-'+j,x)).join('')}</ul>`:'<p class="hint">Nur diese eine Sache. Der Timer hält die Zeit für dich.</p>'}
 <ul class="chk" style="margin-top:12px">${chk('fin-'+t.id,'Aufgabe ist ganz erledigt')}</ul>`}
-case'social':return `<p class="q">Worauf hast du Lust?</p><div class="apps">${S.apps.filter(a=>a.c==='social').map(a=>`<a href="${esc(a.u)}" rel="noopener"><span>${esc(a.n.slice(0,1))}</span>${esc(a.n)}</a>`).join('')}</div>
-<p class="warn" id="warn" hidden>Noch 5 Minuten. Langsam abschliessen.</p>
-<p class="note">Der Timer läuft weiter, während du in der App bist. Wenn du zurückkommst, siehst du, wie viel Zeit noch bleibt.</p>`;
+case'social':{const sm=app('soc');return `${sm?`<a class="train full" href="${esc(sm.u)}" rel="noopener" style="display:block">Social Media starten (20 Min.)</a>
+<p class="note">Startet den iPhone-Timer und öffnet die App deiner Wahl. Der Countdown läuft oben in der Dynamic Island mit.</p>`:''}
+<p class="q" style="margin-top:14px">Oder direkt öffnen, ohne Timer</p><div class="apps">${S.apps.filter(a=>a.c==='social').map(a=>`<a href="${esc(a.u)}" rel="noopener"><span>${esc(a.n.slice(0,1))}</span>${esc(a.n)}</a>`).join('')}</div>
+<p class="warn" id="warn" hidden>Noch 5 Minuten. Langsam abschliessen.</p>`}
 case'prep':return `${calBox('kalm')}<div class="seg" style="margin:12px 0"><button data-a="day" data-v="ho" ${pressed(S.tomorrow==='ho')}>Morgen Home Office</button><button data-a="day" data-v="buero" ${pressed(S.tomorrow==='buero')}>Morgen Büro</button></div><ul class="chk">${PREP[S.tomorrow].map(x=>chk('prep-'+x,x)).join('')}</ul>`;
 case'journal':return `<p class="q">Was geht dir noch durch den Kopf?</p><textarea id="notes" placeholder="Einfach aufschreiben, dann ist es weg.">${esc(L().notes||'')}</textarea>
 <p class="q" style="margin-top:14px">3 gute Dinge von heute</p>${(L().good||['','','']).map((g,j)=>`<input class="in" id="good${j}" data-g="${j}" value="${esc(g)}" placeholder="${j+1}." aria-label="Gutes Ding ${j+1}">`).join('')}`;
