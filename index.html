@@ -388,7 +388,7 @@ const wuTot=()=>10+WU.reduce((a,e)=>a+e[1],0)+7*(WU.length-1);
 function wuSteps(){const n=WU.length,st=[];
 st.push({n:'Bereit machen',c:'Erste Übung: '+WU[0][0],s:10,k:'rest',lab:'Gleich geht’s los',nh:1,say:'Gleich geht’s los. Aufwärmen. Erste Übung: '+WU[0][0]});
 WU.forEach((e,i)=>{st.push({n:e[0],c:e[2],s:e[1],k:'ex',lab:'Übung '+(i+1)+' von '+n,nh:1});
-if(i<n-1){const sd=i==3||i==5,x=WU[i+1],w=sd?'Seiten wechseln':'Ruhe';st.push({n:w,c:'Als Nächstes: '+x[0],s:7,k:'rest',lab:w,nh:1,say:w+'. Als Nächstes: '+x[0]})}});
+if(i<n-1){const sd=i==3||i==5,x=WU[i+1],w=sd?'Seiten wechseln':'Ruhe';st.push({n:w,c:'Als Nächstes: '+x[0],s:7,k:'rest',lab:w,nh:1,q:1,say:w+'. Als Nächstes: '+x[0]})}});
 return st}
 const CAT={bw:'Körpergewicht',jump:'Sprünge',mb:'Medizinball',kb:'Kettlebell'};
 const EX={
@@ -534,6 +534,13 @@ try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 function tunlock(){try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const b=TA.createBuffer(1,1,22050),src=TA.createBufferSource();src.buffer=b;src.connect(TA.destination);src.start(0)}catch(e){}}
 function tbeep(len){const L=len||.12;try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const o=TA.createOscillator(),g=TA.createGain(),t0=TA.currentTime;o.type='sine';o.frequency.value=1760;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.008);g.gain.setValueAtTime(.18,t0+L-.01);g.gain.linearRampToValueAtTime(0,t0+L);o.connect(g);g.connect(TA.destination);o.start(t0);o.stop(t0+L+.01)}catch(e){}}
 function say(t){if(!TT||!TT.voice||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=(speechSynthesis.getVoices()||[]).find(v=>v.lang&&v.lang.indexOf('de')==0);if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
+function cheer(){try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const t0=TA.currentTime+.05,out=TA.createGain();out.gain.value=.5;out.connect(TA.destination);
+const note=(f,t,d,v,ty)=>{const o=TA.createOscillator(),g=TA.createGain();o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.02)};
+[523.25,659.25,783.99].forEach((f,i)=>note(f,t0+i*.11,.25,.35));
+[1046.5,1318.5,1568].forEach(f=>note(f,t0+.36,1.1,.22));note(523.25,t0+.36,1.1,.25);
+[2093,2637,3136,2637,3520,2093,3136].forEach((f,i)=>note(f,t0+.5+i*.09,.18,.08,'sine'));
+const n=TA.sampleRate*1.4,b=TA.createBuffer(1,n,TA.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++){const k=i/n;d[i]=(Math.random()*2-1)*(Math.random()<.035?1:.12)*Math.min(1,k*8)*(1-k)}
+const src=TA.createBufferSource(),bp=TA.createBiquadFilter(),g=TA.createGain();bp.type='bandpass';bp.frequency.value=2200;bp.Q.value=.7;g.gain.value=.35;src.buffer=b;src.connect(bp);bp.connect(g);g.connect(out);src.start(t0+.35)}catch(e){}}
 function cue(t){if(!say(t))tbeep()}
 function stopSay(){try{if('speechSynthesis' in window&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(e){}}
 const speaking=()=>{try{return !!(TT&&TT.voice&&speechSynthesis.speaking)}catch(e){return false}};
@@ -550,7 +557,7 @@ TT={st,pre,tot:a,kind,prog,voice:kind==='p',i:0,paused:false,hd:false,last:-1,hl
 $('#ov').innerHTML='<div class="otop"><span class="clk">'+hhmm()+'</span><span>Gesamt <b>'+fmtT(a)+'</b></span><span>Rest <b id="otr"></b></span></div><div class="pbar"><i id="otp"></i></div><div id="obd"></div>';
 tbegin();$('#ov').classList.add('show');TT.h=setInterval(ttick,200)}
 function tbegin(){const s=TT.st[TT.i];TT.end=Date.now()+s.s*1000;TT.hd=false;TT.last=-1;TT.hl=-1;TT.paused=false;
-if(!TT.voice){if(s.k=='ex')tbeep(.4)}
+if(!TT.voice){if(s.k=='ex'||(!s.q&&TT.i>0))tbeep(.4)}
 else if(s.k=='rest')cue(s.say,520,400);else{const pr=TT.i>0&&TT.st[TT.i-1].k=='rest',t=pr?'Los!':'Los! '+s.n;stopSay();setTimeout(()=>cue(t,880,500),150)}
 tdraw()}
 function tdraw(){const s=TT.st[TT.i];
@@ -562,7 +569,7 @@ const tt=$('#ott');if(!tt)return;tt.textContent=c;$('#opb').style.width=(100-rem
 const el=TT.pre[TT.i]+(s.s-Math.max(0,rem));$('#otr').textContent=fmtT(TT.tot-el);$('#otp').style.width=(el/TT.tot*100)+'%';
 const ck=document.querySelector('#ov .clk');if(ck)ck.textContent=hhmm();
 if(s.k=='ex'&&!s.nh&&!TT.hd&&rem<=s.s/2){TT.hd=true;tbeep();$('#ofl').textContent='Halbzeit – Seite wechseln';setTimeout(()=>{const f=$('#ofl');if(f)f.textContent=''},3000)}
-if(c<=3&&c>0&&c!=TT.last&&!TT.voice){TT.last=c;const nx=TT.st[TT.i+1];if(nx&&nx.k=='ex')tbeep()}
+if(c<=3&&c>0&&c!=TT.last&&!TT.voice){TT.last=c;if(!s.q)tbeep()}
 if(c<=3&&c>0&&c!=TT.last&&TT.voice){TT.last=c;if(!(s.k=='rest'&&speaking()))cue(String(c),700,120)}
 if(rem<=0)tnxt()}
 function tnxt(){TT.i++;if(TT.i>=TT.st.length)return tfin();tbegin()}
@@ -572,9 +579,9 @@ function tfin(){const kd=TT.kind,pg=TT.prog,tm=Math.round(TT.tot/60),vc=TT.voice
 const today=kOf(new Date());lastFin=kd;
 if(kd=='p'){TS.prog.push({d:today,id:pg.id,n:pg.n,m:tm});tsave();if(vc){try{const u=new SpeechSynthesisUtterance('Geschafft! Gut gemacht.');u.lang='de-DE';speechSynthesis.speak(u)}catch(e){tbeep()}}else tbeep();
 $('#ov').innerHTML='<div id="obd"><div class="on">Geschafft!</div><div class="oc">'+esc(pg.n)+' ist erledigt.</div><div class="orow"><button class="btn1" data-a="tClose">Weiter</button></div></div>';return}
-if(kd=='wu'){TS.wu=today;TS.wuLog.push(today);tsave();cue('Aufwärmen geschafft. Viel Spass beim Training!',988,700);
+if(kd=='wu'){TS.wu=today;TS.wuLog.push(today);tsave();cheer();
 $('#ov').innerHTML='<div id="obd"><div class="on">Aufgewärmt!</div><div class="oc">Jetzt kannst du mit dem Krafttraining starten.</div><div class="orow"><button class="btn1" data-a="tClose">Weiter</button></div></div>';return}
-cue('Geschafft! Gut gemacht.',988,700);TS.done[WKc()+'-'+trSel]=today;tsave();
+cheer();TS.done[WKc()+'-'+trSel]=today;tsave();
 $('#ov').innerHTML='<div id="obd"><div class="on">Geschafft!</div><div class="oc">Einheit '+trSel+' ist abgehakt.</div><div class="orow"><button class="btn1" data-a="tClose">Weiter</button></div></div>'}
 
 fetch('../Training/index.html').then(r=>r.ok?r.text():'').then(t=>{const m=t&&t.match(/const IMG=(\{[\s\S]*?\});\s*\n/);if(m){IMG=JSON.parse(m[1]);if(S.view==='train')render()}}).catch(()=>{});
