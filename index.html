@@ -531,9 +531,10 @@ return `<section class="card hero"><div class="big">${ms[0]}</div><h3>${ms[1]}</
 /* Timer-Overlay */
 let TA=null,TT=null,WL=null,lastFin=null;
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
-function tbeep(){try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const o=TA.createOscillator(),g=TA.createGain(),t0=TA.currentTime;o.type='sine';o.frequency.value=1760;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.008);g.gain.setValueAtTime(.18,t0+.11);g.gain.linearRampToValueAtTime(0,t0+.12);o.connect(g);g.connect(TA.destination);o.start(t0);o.stop(t0+.13)}catch(e){}}
+function tunlock(){try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const b=TA.createBuffer(1,1,22050),src=TA.createBufferSource();src.buffer=b;src.connect(TA.destination);src.start(0)}catch(e){}}
+function tbeep(len){const L=len||.12;try{TA=TA||new(window.AudioContext||window.webkitAudioContext)();TA.resume();const o=TA.createOscillator(),g=TA.createGain(),t0=TA.currentTime;o.type='sine';o.frequency.value=1760;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.18,t0+.008);g.gain.setValueAtTime(.18,t0+L-.01);g.gain.linearRampToValueAtTime(0,t0+L);o.connect(g);g.connect(TA.destination);o.start(t0);o.stop(t0+L+.01)}catch(e){}}
 function say(t){if(!TT||!TT.voice||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=(speechSynthesis.getVoices()||[]).find(v=>v.lang&&v.lang.indexOf('de')==0);if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}}
-function cue(t,f,ms){if(!say(t))tbeep(f,ms)}
+function cue(t){if(!say(t))tbeep()}
 function stopSay(){try{if('speechSynthesis' in window&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(e){}}
 const speaking=()=>{try{return !!(TT&&TT.voice&&speechSynthesis.speaking)}catch(e){return false}};
 function startW(u){trSel=u;const ex=session(u),n=ex.length,st=[];
@@ -542,14 +543,15 @@ ex.forEach((e,i)=>{st.push({n:e.n,c:e.c,s:e.s,r:e.r,k:'ex',im:e.n,lab:'Übung '+
 if(TS.rest&&i<n-1){const x=ex[i+1];st.push({n:'Pause',c:'Als Nächstes: '+x.n+'. '+x.c,s:TS.rest,k:'rest',im:x.n,lab:'Pause',say:'Pause. Als Nächstes: '+x.n+'. '+x.c})}});
 runSteps(st,'w')}
 function startWU(){runSteps(wuSteps(),'wu')}
-function runSteps(st,kind,prog){
+function runSteps(st,kind,prog){tunlock();
 try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(e){}
 let a=0;const pre=st.map(s=>{const q=a;a+=s.s;return q});
 TT={st,pre,tot:a,kind,prog,voice:kind==='p',i:0,paused:false,hd:false,last:-1,hl:-1};
 $('#ov').innerHTML='<div class="otop"><span class="clk">'+hhmm()+'</span><span>Gesamt <b>'+fmtT(a)+'</b></span><span>Rest <b id="otr"></b></span></div><div class="pbar"><i id="otp"></i></div><div id="obd"></div>';
 tbegin();$('#ov').classList.add('show');TT.h=setInterval(ttick,200)}
 function tbegin(){const s=TT.st[TT.i];TT.end=Date.now()+s.s*1000;TT.hd=false;TT.last=-1;TT.hl=-1;TT.paused=false;
-if(s.k=='rest')cue(s.say,520,400);else{const pr=TT.i>0&&TT.st[TT.i-1].k=='rest',t=pr?'Los!':'Los! '+s.n;stopSay();setTimeout(()=>cue(t,880,500),150)}
+if(!TT.voice){if(s.k=='ex')tbeep(.4)}
+else if(s.k=='rest')cue(s.say,520,400);else{const pr=TT.i>0&&TT.st[TT.i-1].k=='rest',t=pr?'Los!':'Los! '+s.n;stopSay();setTimeout(()=>cue(t,880,500),150)}
 tdraw()}
 function tdraw(){const s=TT.st[TT.i];
 $('#obd').innerHTML=`<div class="m">${esc(s.lab)}</div>${img(s.im)?`<img src="${img(s.im)}" alt="${esc(s.im)}">`:''}<div class="on">${esc(s.n)}</div><div class="oc">${esc(s.c)}${s.r?'<br><b>'+esc(s.r)+'</b>':''}</div>
@@ -560,7 +562,8 @@ const tt=$('#ott');if(!tt)return;tt.textContent=c;$('#opb').style.width=(100-rem
 const el=TT.pre[TT.i]+(s.s-Math.max(0,rem));$('#otr').textContent=fmtT(TT.tot-el);$('#otp').style.width=(el/TT.tot*100)+'%';
 const ck=document.querySelector('#ov .clk');if(ck)ck.textContent=hhmm();
 if(s.k=='ex'&&!s.nh&&!TT.hd&&rem<=s.s/2){TT.hd=true;tbeep();$('#ofl').textContent='Halbzeit – Seite wechseln';setTimeout(()=>{const f=$('#ofl');if(f)f.textContent=''},3000)}
-if(c<=3&&c>0&&c!=TT.last){TT.last=c;if(!(s.k=='rest'&&speaking()))cue(String(c),700,120)}
+if(c<=3&&c>0&&c!=TT.last&&!TT.voice){TT.last=c;const nx=TT.st[TT.i+1];if(nx&&nx.k=='ex')tbeep()}
+if(c<=3&&c>0&&c!=TT.last&&TT.voice){TT.last=c;if(!(s.k=='rest'&&speaking()))cue(String(c),700,120)}
 if(rem<=0)tnxt()}
 function tnxt(){TT.i++;if(TT.i>=TT.st.length)return tfin();tbegin()}
 function tpz(){if(!TT.paused){TT.paused=true;TT.rem=TT.end-Date.now();stopSay();$('#opz').textContent='Weiter'}else{TT.paused=false;TT.end=Date.now()+TT.rem;$('#opz').textContent='Pause'}}
@@ -824,7 +827,7 @@ if(s.k==='social'&&!r.warn&&l<=300&&l>0){r.warn=1;beep(440);toast('Noch 5 Minute
 if(l<=0&&!r.rang){r.rang=1;beep(660);toast('Zeit um: '+s.t)}
 upd();if(++n%10===0)save()};
 setInterval(tick,1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();try{TA&&TA.resume()}catch(e){}}});
 
 render();
 }
