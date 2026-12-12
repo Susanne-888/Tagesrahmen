@@ -614,7 +614,9 @@ const id=j=>`${k}-${i}-${j}`;
 switch(s.k){
 case'checkin':return `<p class="q">Wie viel Energie hast du noch?</p><div class="scale">${[1,2,3,4,5].map(n=>`<button data-a="energy" data-v="${n}" ${pressed(L().energy===n)}>${n}</button>`).join('')}</div>
 ${L().energy?`<p class="hint">${L().energy<=2?'Müder Abend: Aufgabe kurz halten oder auslassen, dann früher ins Bett.':L().energy>=4?'Gute Energie: Nimm dir die Aufgabe voll vor.':'Mittlere Energie: Ein Teil der Aufgabe reicht.'}</p>`:''}`;
-case'news':return `<ul class="chk">${(s.papers||[]).map(p=>{const a=app(p);return a?chk('news-'+k+'-'+p,a.n,openA(a)):''}).join('')}</ul>`;
+case'news':{const mn=Math.max(1,Math.ceil((S.run&&S.run.k===k&&S.run.i===i?Math.max(0,leftOf(S.run)):s.d)/60));return `<a class="train full" href="shortcuts://run-shortcut?name=Zeitung&amp;input=text&amp;text=${mn}" rel="noopener" style="display:block">Zeitung lesen mit Timer (${mn} Min.)</a>
+<p class="note">Startet den iPhone-Timer mit der restlichen Zeit und öffnet die Zeitung deiner Wahl. Der Countdown läuft in der Dynamic Island mit.</p>
+<p class="q" style="margin-top:14px">Abhaken oder direkt öffnen, ohne Timer</p><ul class="chk">${(s.papers||[]).map(p=>{const a=app(p);return a?chk('news-'+k+'-'+p,a.n,openA(a)):''}).join('')}</ul>`}
 case'task':{const t=task(s.tid);if(!t)return '';return `${t.sub.length?`<ul class="chk">${t.sub.map((x,j)=>chk('task-'+t.id+'-'+j,x)).join('')}</ul>`:'<p class="hint">Nur diese eine Sache. Der Timer hält die Zeit für dich.</p>'}
 <ul class="chk" style="margin-top:12px">${chk('fin-'+t.id,'Aufgabe ist ganz erledigt')}</ul>`}
 case'social':{const sm=app('soc');return `${sm?`<a class="train full" href="${esc(sm.u)}" rel="noopener" style="display:block">Social Media starten (20 Min.)</a>
