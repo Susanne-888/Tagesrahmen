@@ -244,6 +244,14 @@ label.q{display:block;margin:12px 0 0}
 .cd span{gap:2px!important}
 .toast{z-index:30!important}
 .dz,.cd .dz,.leg .dz{background:#9b7fe3}
+.dg,.cd .dg,.leg .dg{background:#4caf50}
+.gbed{font-size:28px;line-height:1.25;letter-spacing:2px;margin-top:10px;word-break:break-all}
+.gbed.big{font-size:36px;text-align:center;background:color-mix(in srgb,#4caf50 12%,var(--card));border-radius:16px;padding:14px}
+.gbed .m{letter-spacing:0;word-break:normal;font-size:14px;line-height:1.5}
+.gprog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}.gprog i{display:block;height:100%;background:#4caf50}
+.gflower{font-size:96px;line-height:1;animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.rw{grid-template-columns:4.5em minmax(0,1fr) 40px;align-items:center}
 .seg4 button{font-size:15px;padding:0 2px}
 .tpl{white-space:pre-wrap;font:15px/1.45 "Nunito Sans",system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0 0;max-height:260px;overflow:auto;-webkit-user-select:text;user-select:text}
 .big2{min-height:48px;border-radius:14px;font-size:16px}
@@ -281,6 +289,9 @@ const APPS=[
 const DEF={
 abend:{name:'Abendroutine',fix:'end',end:'22:00',start:'20:30',steps:[
 {t:'Check-in',d:300,k:'checkin'},
+{t:'Umziehen',d:300,k:'list',items:['Gartenkleider und Schuhe anziehen'],grp:'g'},
+{t:'Gartenarbeit',d:900,k:'garden',grp:'g'},
+{t:'Umziehen',d:300,k:'list',items:['Gartenkleider ausziehen','Hände waschen'],grp:'g'},
 {t:'Zeitung lesen',d:900,k:'news',papers:['tagblatt','anzeiger']},
 {t:'Social Media',d:1200,k:'social'},
 {t:'Morgen vorbereiten',d:300,k:'prep'},
@@ -325,14 +336,14 @@ checks:{},log:{},ttab:'kraft',rvt:'cal',focus:'',view:'home',run:null,ek:'abend'
 const pad=n=>String(n).padStart(2,'0');
 const kOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dk=()=>kOf(new Date(Date.now()-4*3600e3));
-const SK='tagesrahmen-v4';
+const SK='tagesrahmen-v5';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.R||!S.tasks)S=fresh();
 APPS.forEach(a=>{if(!S.apps.some(x=>x.id===a.id))S.apps.push(clone(a))});
 if(!S.log)S.log={};delete S.demo;
 const L=()=>S.log[dk()]||(S.log[dk()]={});
-{const day=dk();if(S.day!==day){S.day=day;S.bf={};S.checks={};S.focus='';S.run=null;S.rv=null;S.view='home';S.mode=new Date().getHours()<12?'morgen':'abend'}
+{const day=dk();if(S.day!==day){S.day=day;S.bf={};S.gskip=false;S.checks={};S.focus='';S.run=null;S.rv=null;S.view='home';S.mode=new Date().getHours()<12?'morgen':'abend'}
 const m=new Date();m.setDate(m.getDate()-((m.getDay()+6)%7));const wk=m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate();S.wk=wk;}
 if(!S.ttab)S.ttab='kraft';if(!S.rvt)S.rvt='cal';delete S.week;
 const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
@@ -344,8 +355,22 @@ const parseDur=v=>{const p=String(v).trim().split(':');const m=parseFloat(String
 const key=()=>S.mode==='abend'?'abend':S.today;
 const task=id=>S.tasks.find(t=>t.id===id);
 const res=s=>{if(s.k!=='task')return s;const t=task(s.tid);return Object.assign({},s,{t:t?t.t:'Aufgabe',d:t?t.d:0})};
+const FL=['🌱','🌷','🌼','🌻','🌸','🌺','🪻','🌹','🍀','🌿','💐','🪴'];
+const G_DEF={log:[],red:{},rw:[[5,'Ein Feierabend-Getränk, das du magst'],[10,'Eine neue Pflanze für den Garten'],[20,'Ein Ausflug ins Gartencenter'],[30,'Etwas Schönes nur für dich']]};
+let G;try{G=Object.assign(clone(G_DEF),JSON.parse(localStorage.getItem('garden1')||'{}'))}catch(e){G=clone(G_DEF)}
+if(!Array.isArray(G.log))G.log=[];if(!Array.isArray(G.rw))G.rw=clone(G_DEF.rw);if(!G.red)G.red={};
+const gsave=()=>{try{localStorage.setItem('garden1',JSON.stringify(G))}catch(e){}};
+const gN=()=>G.log.length;
+const gNext=()=>G.rw.slice().sort((a,b)=>a[0]-b[0]).find(r=>r[0]>gN());
+const gDoneToday=()=>G.log.includes(dk());
+function gardenRow(n,max){const m=Math.min(n,max);return Array.from({length:m},(_,i)=>FL[i%FL.length]).join('')+(n>max?` <b>+${n-max}</b>`:'')}
+function gardenCard(){const n=gN(),nx=gNext(),open=G.rw.filter(r=>r[0]<=n&&!G.red[r[0]]);
+return `<section class="card garden"><div class="rowsp"><h3>Dein Garten</h3><span class="m nw">${n} Blume${n===1?'':'n'}</span></div>
+<div class="gbed">${n?gardenRow(n,24):'<span class="m">Noch leer. Die erste Gartenarbeit pflanzt die erste Blume.</span>'}</div>
+${nx?`<p class="m">Noch ${nx[0]-n}× bis zur Belohnung: <b>${esc(nx[1])}</b></p><div class="gprog"><i style="width:${Math.round(n/nx[0]*100)}%"></i></div>`:'<p class="m">Alle Belohnungen erreicht. Leg unter Anpassen neue fest.</p>'}
+${open.map(r=>`<div class="log"><span>🎁 <b>${esc(r[1])}</b> <span class="m">ab ${r[0]}×</span></span><button class="btn3" data-a="gRed" data-v="${r[0]}">Eingelöst</button></div>`).join('')}</section>`}
 const needBf=k=>k!=='abend'&&!(S.bf&&S.bf[k]==='ready');
-function plan(k){const R=S.R[k];let Lx=R.steps.map((s,i)=>Object.assign({},res(s),{_i:i})).filter(s=>!(s.k==='bf'&&!needBf(k)));
+function plan(k){const R=S.R[k];let Lx=R.steps.map((s,i)=>Object.assign({},res(s),{_i:i})).filter(s=>!(s.k==='bf'&&!needBf(k))&&!(s.grp==='g'&&S.gskip));
 const sum=Lx.filter(s=>s.k!=='fill').reduce((a,s)=>a+s.d,0),st=R.fix==='end'?toSec(R.end)-sum:toSec(R.start);
 Lx=Lx.map(s=>s.k==='fill'?Object.assign(s,{d:R.target?Math.max(0,toSec(R.target)-st-sum):0}):s).filter(s=>s.k!=='fill'||s.d>0);
 let t=st;Lx.forEach(s=>{s.at=t;t+=s.d});return{st,L:Lx,end:t}}
@@ -597,11 +622,13 @@ return `<section class="sky"><div class="sun"></div><div class="hill"></div>
 <div class="pad">
 <div class="seg"><button data-a="mode" data-v="morgen" ${pressed(!eve)}>Morgen</button><button data-a="mode" data-v="abend" ${pressed(eve)}>Abend</button></div>
 <div class="row2"><span class="lbl">${eve?'Morgen ist':'Heute ist'}</span><div class="seg"><button data-a="day" data-v="ho" ${pressed(dayK==='ho')}>Home Office</button><button data-a="day" data-v="buero" ${pressed(dayK==='buero')}>Büro</button></div></div>
+${eve?`<div class="row2"><span class="lbl">Garten</span><div class="seg"><button data-a="gToggle" data-v="on" ${pressed(!S.gskip)}>Ja</button><button data-a="gToggle" data-v="off" ${pressed(!!S.gskip)}>Heute nicht</button></div></div>`:''}
 ${!eve?`<div class="row2"><span class="lbl">Frühstück</span><div class="seg"><button data-a="bf" data-v="make" ${pressed(needBf(k))}>Noch machen</button><button data-a="bf" data-v="ready" ${pressed(!needBf(k))}>Schon fertig</button></div></div>
 ${late(k)>0?`<p class="hint">So endet die Routine um ${clock(endOf(k))}, ${Math.ceil(late(k)/60)} Min. nach ${esc(R.target)} Uhr. Früher aufstehen oder unter Anpassen etwas kürzen.</p>`:''}`:''}
 <button class="go" data-a="start">${cur>=0?'Weiter: '+esc(sc[cur].t):'Routine starten'}</button>
 <ol class="sched">${sc.map((s,i)=>`<li class="${i===cur?'on':''} ${s.k==='task'?'tk':''}"><button data-a="jump" data-i="${i}"><time>${clock(s.at)}</time><span><b>${esc(s.t)}</b><small>${s.d?dur(s.d):eve?'Licht aus':'Start in den Tag'}</small></span></button></li>`).join('')}</ol>
-${eve&&!sc.some(s=>s.k==='task')?`<p class="note">Keine Aufgabe eingeplant, darum beginnt der Abend erst um ${clock(startOf(k))}. Im Tab Aufgaben kannst du eine einplanen.</p>`:''}
+${eve&&!sc.some(s=>s.k==='task')?`<p class="note">Keine Aufgabe eingeplant. Im Tab Aufgaben kannst du eine einplanen.</p>`:''}
+${eve?gardenCard():''}
 <section class="card tcard"><h3>Kraft diese Woche: ${n} von 5</h3>
 <div class="days">${['Mo','Di','Mi','Do','Fr'].map((d,i)=>`<span class="${dd.has(wd[i])?'y':''} ${i===ti?'t':''}">${d}</span>`).join('')}</div>
 <div class="rowsp"><button class="btn3" data-a="goTrain" data-v="kraft">Zum Training</button><button class="btn3" data-a="goTrain" data-v="eis">Eis</button><button class="btn3" data-a="goTrain" data-v="zusatz">Zusatz</button></div></section>
@@ -628,7 +655,10 @@ case'journal':return `<p class="q">Was geht dir noch durch den Kopf?</p><textare
 <p class="q" style="margin-top:14px">3 gute Dinge von heute</p>${(L().good||['','','']).map((g,j)=>`<input class="in" id="good${j}" data-g="${j}" value="${esc(g)}" placeholder="${j+1}." aria-label="Gutes Ding ${j+1}">`).join('')}`;
 case'breathe':return `<div class="orbwrap"><div id="orb"></div></div><p id="ph">Einatmen · 4</p><p class="note" style="text-align:center">4-7-8 Atmung: 4 ein, 7 halten, 8 aus. Bildschirm dunkel, Handy weg.</p>`;
 case'wake':return `<ul class="chk">${chk(id('w'),'Glas Wasser trinken')}${chk(id('l'),'Licht an')}</ul><p class="q" style="margin-top:14px">Wie gut hast du geschlafen?</p><div class="scale">${[1,2,3,4,5].map(n=>`<button data-a="sleep" data-v="${n}" ${pressed(L().sleep===n)}>${n}</button>`).join('')}</div>`;
-case'list':case'bf':return `<ul class="chk">${(s.items||[]).map((x,j)=>chk(id(j),x)).join('')}</ul>`;
+case'list':case'bf':return `<ul class="chk">${(s.items||[]).map((x,j)=>chk(id(j),x)).join('')}</ul>${s.grp==='g'&&s.items&&s.items[0].indexOf('anziehen')>0?'<button class="btn3 full" data-a="gSkip">Garten heute auslassen</button>':''}`;
+case'garden':{const n=gN(),nx=gNext(),dn=gDoneToday();return `<div class="gbed big">${n?gardenRow(n,24):'🌱'}</div>
+${nx?`<p class="note" style="text-align:center">Noch ${nx[0]-n}× bis: <b>${esc(nx[1])}</b></p>`:''}
+${dn?'<p class="hint">Heute schon erledigt ✓ Deine Blume ist gewachsen.</p>':'<button class="btn1 full" data-a="gDone">Geschafft, Blume pflanzen</button><button class="btn3 full" data-a="gSkip">Heute auslassen</button>'}`}
 case'monk':{const a=app('monk'),tk=s.tpl||'am',tx=tplOf(tk);return `<div class="unit"><button class="btn1" data-a="monkCopy" data-v="${tk}">1. Text kopieren</button>${a?`<a class="open big2" href="${esc(a.u)}" rel="noopener">2. monkkee öffnen</a>`:''}</div>
 <p class="note">Neuen Eintrag erstellen, Text einfügen und schreiben.</p>
 <pre class="tpl">${esc(tx)}</pre>
@@ -693,6 +723,10 @@ ${R.fix==='end'?`<div class="stline"><label class="lbl" for="eend">Licht aus um<
 <h2 class="sec">Apps auf dem Home-Bildschirm</h2>
 <p class="note" style="margin-top:6px">YouTube, Instagram, TikTok und monkkee öffnen direkt. Tagblatt, Anzeiger, NZZ, Termine heute und Termine morgen laufen über Kurzbefehle mit genau diesem Namen.</p>
 ${S.apps.map(a=>`<div class="al"><input class="in" id="an${a.id}" data-af="n" data-id="${a.id}" value="${esc(a.n)}" aria-label="App-Name"><input class="in" id="au${a.id}" data-af="u" data-id="${a.id}" value="${esc(a.u)}" aria-label="Link zur App ${esc(a.n)}"></div>`).join('')}
+<h2 class="sec">Garten-Belohnungen</h2>
+<p class="note" style="margin-top:6px">Ab wie vielen Gartenarbeiten gibt es welche Belohnung? Ausgelassene Tage zählen nicht dagegen, jede Blume bleibt. Bisher: ${gN()} Blume${gN()===1?'':'n'}.</p>
+${G.rw.map((r,i)=>`<div class="al rw"><input class="in" id="rwn${i}" data-rw="n" data-i="${i}" value="${r[0]}" inputmode="numeric" aria-label="Anzahl"><input class="in" id="rwt${i}" data-rw="t" data-i="${i}" value="${esc(r[1])}" aria-label="Belohnung"><button class="x" data-a="rwDel" data-i="${i}" aria-label="Belohnung löschen">✕</button></div>`).join('')}
+<p><button class="btn2" data-a="rwAdd">Belohnung hinzufügen</button></p>
 <h2 class="sec">Tagebuch-Texte</h2>
 <p class="note" style="margin-top:6px">Diese Texte kopierst du im Schritt «Tagebuch» mit einem Tipp. Hier kannst du sie ändern.</p>
 <label class="q" for="tplam">Morgen</label><textarea class="in" id="tplam" data-tpl="am" style="min-height:200px">${esc(tplOf('am'))}</textarea>
@@ -715,7 +749,7 @@ const A=acts(),byD={};A.forEach(x=>(byD[x.d]=byD[x.d]||[]).push(x));
 const es=days.map(k=>S.log[k]).filter(Boolean),cnt=f=>es.filter(f).length;
 const sl=es.filter(e=>e.sleep).map(e=>e.sleep),avg=sl.length?(sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1).replace('.',','):'–';
 const trN=days.reduce((a,k)=>a+(byD[k]||[]).filter(x=>x.k!=='a').length,0);
-const cell=(k,d)=>{const e=S.log[k]||{},ks=new Set((byD[k]||[]).map(x=>x.k));return `<button class="cd ${k===sel?'sel':''} ${k===dk()?'td':''} ${e.sleep?'s'+e.sleep:''}" data-a="rvd" data-v="${k}" aria-label="${d}. ${MON[m]}"><b>${d}</b><span>${e.mor?'<i class="mo"></i>':''}${e.eve?'<i class="ev"></i>':''}${['k','e','z','a'].filter(x=>ks.has(x)).map(x=>`<i class="d${x}"></i>`).join('')}</span></button>`};
+const cell=(k,d)=>{const e=S.log[k]||{},ks=new Set((byD[k]||[]).map(x=>x.k));return `<button class="cd ${k===sel?'sel':''} ${k===dk()?'td':''} ${e.sleep?'s'+e.sleep:''}" data-a="rvd" data-v="${k}" aria-label="${d}. ${MON[m]}"><b>${d}</b><span>${e.mor?'<i class="mo"></i>':''}${e.eve?'<i class="ev"></i>':''}${['k','e','z','a'].filter(x=>ks.has(x)).map(x=>`<i class="d${x}"></i>`).join('')}${G.log.includes(k)?'<i class="dg"></i>':''}</span></button>`};
 const E=S.log[sel]||{},sd=new Date(sel+'T12:00:00'),good=(E.good||[]).filter(Boolean),TD=byD[sel]||[],TR=TS.refl.find(r=>r.d===sel);
 const lbl=sd.toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'});
 const empty=!E.sleep&&!E.energy&&!E.mor&&!E.eve&&!good.length&&!E.notes&&!(E.tasks||[]).length&&!TD.length&&!TR;
@@ -723,7 +757,7 @@ return `<div class="pad top rv"><h1>Rückblick</h1>${seg}
 <div class="mh"><button data-a="rvm" data-v="-1" aria-label="Voriger Monat">←</button><h3>${MON[m]} ${y}</h3><button data-a="rvm" data-v="1" aria-label="Nächster Monat">→</button></div>
 <div class="facts"><div><small>Abende geschafft</small><b>${cnt(e=>e.eve)}</b></div><div><small>Ø Schlaf</small><b>${avg}</b></div><div><small>Trainings</small><b>${trN}</b></div></div>
 <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<span class="wd">${d}</span>`).join('')}${'<span></span>'.repeat(off)}${days.map((k,i)=>cell(k,i+1)).join('')}</div>
-<p class="leg"><span><i class="mo"></i>Morgen</span><span><i class="ev"></i>Abend</span><span><i class="dk"></i>Kraft</span><span><i class="de"></i>Eis</span><span><i class="dz"></i>Zusatz</span><span><i class="da"></i>Aufwärmen</span><span>Farbe = Schlaf</span></p>
+<p class="leg"><span><i class="mo"></i>Morgen</span><span><i class="ev"></i>Abend</span><span><i class="dk"></i>Kraft</span><span><i class="de"></i>Eis</span><span><i class="dz"></i>Zusatz</span><span><i class="da"></i>Aufwärmen</span><span><i class="dg"></i>Garten</span><span>Farbe = Schlaf</span></p>
 <section class="card"><h3>${esc(lbl)}</h3>
 ${empty?'<p class="note">Für diesen Tag ist nichts eingetragen.</p>':`
 <div class="facts"><div><small>Schlaf</small><b>${E.sleep?E.sleep+'/5':'–'}</b></div><div><small>Energie</small><b>${E.energy?E.energy+'/5':'–'}</b></div><div><small>Trainings</small><b>${TD.filter(x=>x.k!=='a').length||'–'}</b></div></div>
@@ -771,6 +805,13 @@ if(ni<sched(r.k).length)goStep(r.k,ni);else{L()[r.k==='abend'?'eve':'mor']=true;
 else if(a==='prev'){if(S.run.i>0)goStep(S.run.k,S.run.i-1)}
 else if(a==='pause'){const r=S.run;if(r.paused){r.t0=Date.now();r.paused=false}else{r.base=leftOf(r);r.paused=true}}
 else if(a==='plus'){S.run.base+=300;S.run.rang=0;S.run.warn=0;upd();save();return}
+else if(a==='gToggle'){S.gskip=v==='off';if(S.run&&S.run.k==='abend')S.run=null}
+else if(a==='gRed'){G.red[v]=true;gsave();toast('Viel Freude damit!')}
+else if(a==='gSkip'){const r=S.run;S.gskip=true;if(r&&r.k==='abend'){const R=S.R.abend,mx=Math.max(...R.steps.map((x,j)=>x.grp==='g'?j:-1)),sc=sched('abend'),ni=sc.findIndex(x=>x._i>mx);goStep('abend',ni<0?sc.length-1:ni)}toast('Kein Problem, morgen wieder')}
+else if(a==='gDone'){if(!gDoneToday()){G.log.push(dk());gsave()}const n=gN(),hit=G.rw.find(x=>x[0]===n);try{tunlock()}catch(e){}cheer();lastFin='g';
+$('#ov').innerHTML='<div id="obd"><div class="gflower">'+FL[(n-1)%FL.length]+'</div><div class="on">Blume Nr. '+n+' ist gewachsen!</div>'+(hit?'<div class="oc">🎁 Belohnung freigeschaltet:<br><b>'+esc(hit[1])+'</b></div>':(gNext()?'<div class="oc">Noch '+(gNext()[0]-n)+'× bis: '+esc(gNext()[1])+'</div>':''))+'<div class="orow"><button class="btn1" data-a="tClose">Weiter</button></div></div>';$('#ov').classList.add('show');return}
+else if(a==='rwAdd'){const sorted=G.rw.slice().sort((a,b)=>a[0]-b[0]),last=sorted.length?sorted[sorted.length-1][0]:0;G.rw.push([last+10,'Neue Belohnung']);gsave()}
+else if(a==='rwDel'){G.rw.splice(i,1);gsave()}
 else if(a==='bf'){S.bf=S.bf||{};S.bf[S.today]=v;if(S.run&&S.run.k===S.today)S.run=null}
 else if(a==='monkCopy'){const tx=tplOf(v);try{navigator.clipboard.writeText(tx).then(()=>toast('Text kopiert'),()=>toast('Kopieren nicht möglich, bitte Text markieren'))}catch(e){toast('Kopieren nicht möglich, bitte Text markieren')}return}
 else if(a==='goTrain'){S.view='train';S.ttab=v;window.scrollTo(0,0)}
@@ -791,7 +832,7 @@ else if(a==='reflDel'){TS.refl=TS.refl.filter(x=>x.d!==v);tsave()}
 else if(a==='tPause'){tpz();return}
 else if(a==='tSkip'){stopSay();tnxt();return}
 else if(a==='tStop'){tstop();return}
-else if(a==='tClose'){$('#ov').classList.remove('show');const r=S.run,s=r&&S.view==='run'?sched(r.k)[r.i]:null;if(s&&s.k==='training'&&((s.part==='warm'&&lastFin==='wu')||(s.part==='kraft'&&lastFin==='w'))){lastFin=null;goStep(r.k,r.i+1)}trSel=null}
+else if(a==='tClose'){$('#ov').classList.remove('show');const r=S.run,s=r&&S.view==='run'?sched(r.k)[r.i]:null;if(s&&((s.k==='training'&&((s.part==='warm'&&lastFin==='wu')||(s.part==='kraft'&&lastFin==='w')))||(s.k==='garden'&&lastFin==='g'))){lastFin=null;goStep(r.k,r.i+1)}else if(lastFin==='g'){lastFin=null}trSel=null}
 else if(a==='rvt'){S.rvt=v}
 else if(a==='bkShow'){const t=$('#bk');t.value=JSON.stringify({tagesrahmen:S,training:TS});t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}return}
 else if(a==='bkLoad'){const t=$('#bk');try{const o=JSON.parse(t.value);if(o.training||o.tagesrahmen){if(o.training){TS=Object.assign(clone(T_DEF),o.training);tfix();tsave()}if(o.tagesrahmen&&o.tagesrahmen.R){S=o.tagesrahmen;S.view='edit'}}else if(o.done||o.skate||o.refl){TS=Object.assign(clone(T_DEF),o);tfix();tsave()}else throw 0;toast('Daten geladen')}catch(e){t.value='Das war kein gültiger Datensatz.';return}}
@@ -824,6 +865,7 @@ document.addEventListener('input',e=>{const t=e.target;
 if(t.id==='notes')L().notes=t.value;
 else if(t.dataset.g){const l=L();l.good=l.good||['','',''];l.good[+t.dataset.g]=t.value}
 else if(t.id==='focus')S.focus=t.value;
+else if(t.dataset.rw){const r=G.rw[+t.dataset.i];if(r){if(t.dataset.rw==='n')r[0]=Math.max(1,parseInt(t.value,10)||r[0]);else r[1]=t.value;gsave()}}
 else if(t.dataset.tpl){S.tpl=S.tpl||{};S.tpl[t.dataset.tpl]=t.value}
 else if(t.dataset.f==='t')S.R[S.ek].steps[+t.dataset.i].t=t.value;
 else if(t.dataset.tf==='t'){const x=task(t.dataset.id);if(x)x.t=t.value}
