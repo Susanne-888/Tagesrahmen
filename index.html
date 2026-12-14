@@ -355,7 +355,7 @@ const parseDur=v=>{const p=String(v).trim().split(':');const m=parseFloat(String
 const key=()=>S.mode==='abend'?'abend':S.today;
 const task=id=>S.tasks.find(t=>t.id===id);
 const res=s=>{if(s.k!=='task')return s;const t=task(s.tid);return Object.assign({},s,{t:t?t.t:'Aufgabe',d:t?t.d:0})};
-const FL=['🌱','🌷','🌼','🌻','🌸','🌺','🪻','🌹','🍀','🌿','💐','🪴'];
+const FL=['🌱','🌷','🌼','🌻','🌸','🌺','🌾','🌹','🍀','🌿','💐','🍃'];
 const G_DEF={log:[],red:{},rw:[[5,'Ein Feierabend-Getränk, das du magst'],[10,'Eine neue Pflanze für den Garten'],[20,'Ein Ausflug ins Gartencenter'],[30,'Etwas Schönes nur für dich']]};
 let G;try{G=Object.assign(clone(G_DEF),JSON.parse(localStorage.getItem('garden1')||'{}'))}catch(e){G=clone(G_DEF)}
 if(!Array.isArray(G.log))G.log=[];if(!Array.isArray(G.rw))G.rw=clone(G_DEF.rw);if(!G.red)G.red={};
