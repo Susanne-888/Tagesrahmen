@@ -299,7 +299,6 @@ abend:{name:'Abendroutine',fix:'end',end:'22:00',start:'20:30',steps:[
 {t:'Social Media',d:1200,k:'social'},
 {t:'Morgen vorbereiten',d:300,k:'prep'},
 {t:'Tagebuch (monkkee)',d:600,k:'monk',tpl:'pm'},
-{t:'Gedanken ablegen',d:600,k:'journal'},
 {t:'Umziehen fürs Dehnen',d:300,k:'list',items:['Bequeme Kleider anziehen','Matte bereitlegen']},
 {t:'Dehnen',d:320,k:'prog',pid:'stretch'},
 {t:'Bett fertig machen',d:900,k:'list',items:['Pyjama anziehen','Badezimmer: Zähne, Gesicht','Nach oben gehen']},
@@ -346,6 +345,7 @@ const SK='tagesrahmen-v6';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.R||!S.tasks)S=fresh();
+for(const k in S.R){S.R[k].steps=S.R[k].steps.filter(x=>x.k!=='journal')}
 APPS.forEach(a=>{if(!S.apps.some(x=>x.id===a.id))S.apps.push(clone(a))});
 if(!S.log)S.log={};delete S.demo;
 const L=()=>S.log[dk()]||(S.log[dk()]={});
