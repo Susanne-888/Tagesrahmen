@@ -795,7 +795,7 @@ const nv=S.view==='run'?'home':S.view;document.querySelectorAll('#nav button').f
 if(S.view==='run'){upd();breathe()}
 save()}
 
-function goStep(k,i){const sc=sched(k);if(i<0||i>=sc.length)return;S.run={k,i,base:sc[i].d,t0:Date.now(),paused:false,rang:0,warn:0};S.view='run';window.scrollTo(0,0)}
+function goStep(k,i){const sc=sched(k);if(i<0||i>=sc.length)return;S.run={k,i,base:sc[i].d,t0:Date.now(),paused:false,rang:0,warn:0};if(!sc[i].d&&i===sc.length-1){L()[k==='abend'?'eve':'mor']=true}S.view='run';window.scrollTo(0,0)}
 function include(k,id){const st=S.R[k].steps;let pos=k==='abend'?st.findIndex(s=>s.k==='social'):st.findIndex(s=>s.k==='timer');if(pos<0)pos=Math.max(0,st.length-1);st.splice(pos,0,{k:'task',tid:id})}
 function unplan(id){for(const k in S.R){S.R[k].steps=S.R[k].steps.filter(s=>!(s.k==='task'&&s.tid===id))}if(S.run&&!sched(S.run.k)[S.run.i])S.run=null}
 
