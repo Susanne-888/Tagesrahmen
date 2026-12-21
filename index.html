@@ -307,28 +307,28 @@ abend:{name:'Abendroutine',fix:'end',end:'22:00',start:'20:30',steps:[
 ho:{name:'Morgen Home Office',fix:'start',start:'06:00',target:'08:00',steps:[
 {t:'Aufwachen',d:300,k:'wake'},
 {t:'Bad + Trainingskleider',d:600,k:'list',items:['Bad','Trainingskleider anziehen']},
-{t:'Protein-Snack',d:300,k:'list',items:['Protein-Snack essen','Glas Wasser']},
+{t:'Protein-Snack',d:600,k:'list',items:['Protein-Snack essen','Glas Wasser']},
 {t:'Aufwärmen',d:452,k:'training',part:'warm'},
 {t:'Kraft',d:660,k:'training',part:'kraft'},
 {t:'Duschen & Anziehen',d:1200,k:'list',items:['Duschen','Anziehen']},
 {t:'Frühstück machen',d:1200,k:'bf',items:['Frühstück zubereiten','Tisch decken']},
 {t:'Frühstück + Zeitung',d:1800,k:'news',papers:['nzz','tagblatt']},
 {t:'Haushalt & Familie',d:600,k:'list',items:['Küche kurz aufräumen','Teenager verabschieden']},
+{t:'Tagesblick',d:300,k:'plan'},
 {t:'Tagebuch (monkkee)',d:600,k:'monk',tpl:'am'},
-{t:'Tagesblick',d:600,k:'plan'},
 {t:'Puffer',d:0,k:'fill',tip:'Kaffee, durchatmen. Um 8:00 startest du.'},
 {t:'Bereit',d:0,k:'done'}]},
 buero:{name:'Morgen Büro',fix:'start',start:'05:30',target:'06:45',steps:[
 {t:'Aufwachen',d:180,k:'wake'},
 {t:'Bad + Trainingskleider',d:420,k:'list',items:['Bad','Trainingskleider anziehen']},
-{t:'Protein-Snack',d:300,k:'list',items:['Protein-Snack essen','Glas Wasser']},
+{t:'Protein-Snack',d:600,k:'list',items:['Protein-Snack essen','Glas Wasser']},
 {t:'Aufwärmen',d:452,k:'training',part:'warm'},
 {t:'Kraft',d:660,k:'training',part:'kraft'},
 {t:'Duschen & Anziehen',d:1200,k:'list',items:['Duschen','Anziehen']},
 {t:'Frühstück machen',d:1200,k:'bf',items:['Frühstück zubereiten','In die Box packen']},
 {t:'Frühstück einpacken + Tasche',d:300,k:'list',items:['Frühstück aus dem Kühlschrank','Tasche, Schlüssel, Handy']},
+{t:'Tagesblick',d:300,k:'plan'},
 {t:'Tagebuch (monkkee)',d:300,k:'monk',tpl:'am'},
-{t:'Tagesblick',d:420,k:'plan'},
 {t:'Puffer',d:0,k:'fill',tip:'Schuhe, Jacke. Um 6:45 gehts los. Zeitung unterwegs oder am Abend.'},
 {t:'Los gehts',d:0,k:'done'}]}};
 const TPL={am:'Ich bin dankbar für\n\n1.\n\n2.\n\n3.\n\nPositive Erinnerung der letzten 24h\n\n- \n\nWas würde diesen Tag wundervoll machen?\n\n1.\n\n2.\n\n3.\n\nPositive Bestärkung für heute:\n\n',
@@ -346,6 +346,8 @@ let S=null;
 try{S=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){S=null}
 if(!S||!S.R||!S.tasks)S=fresh();
 for(const k in S.R){S.R[k].steps=S.R[k].steps.filter(x=>x.k!=='journal')}
+if(!S.mig1){['ho','buero'].forEach(k=>{(S.R[k]?S.R[k].steps:[]).forEach(x=>{if(x.t==='Protein-Snack')x.d=600})});S.mig1=1}
+if(!S.mig2){['ho','buero'].forEach(k=>{const st=S.R[k]&&S.R[k].steps;if(!st)return;const pi=st.findIndex(x=>x.k==='plan');if(pi<0)return;const p=st.splice(pi,1)[0];p.d=300;const mi=st.findIndex(x=>x.k==='monk');st.splice(mi<0?pi:mi,0,p)});S.mig2=1}
 APPS.forEach(a=>{if(!S.apps.some(x=>x.id===a.id))S.apps.push(clone(a))});
 if(!S.log)S.log={};delete S.demo;
 const L=()=>S.log[dk()]||(S.log[dk()]={});
