@@ -503,12 +503,22 @@ return `<p class="sub">${wkN} Einheit${wkN==1?'':'en'} diese Woche</p>
 <p><button class="btn1 full" data-a="iceAdd">Training speichern</button></p></section>
 <section class="card"><h3>Verlauf</h3>${TS.skate.length?TS.skate.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,40).map(x=>`<div class="log"><div><b>${esc(x.t)}</b> <span class="m">${fmtD(x.d)}${x.m?' · '+esc(x.m)+' min':''}</span>${x.n?`<div class="m">${esc(x.n)}</div>`:''}</div><button class="x" data-a="iceDel" data-id="${esc(x.id)}" aria-label="Eintrag löschen">✕</button></div>`).join(''):'<p class="m">Noch kein Training erfasst.</p>'}</section>`}
 
+const ropeEx=b=>[['Aufwärmen, locker seilspringen',180],['Schnell springen, '+(b*10)+'×',30],['Locker gehen oder wippen, dazwischen',30]].concat(b>1?[['Pause zwischen den Blöcken',180]]:[],[['Ausklingen, locker gehen',180]]);
 const PROG=[
+{id:'rope1',n:'Zone 5 Springseil, Einstieg',silent:1,blocks:1,info:'10 × 30 s schnell, 30 s locker',ex:ropeEx(1)},
+{id:'rope2',n:'Zone 5 Springseil, lang',silent:1,blocks:2,info:'2 × 10 × 30 s schnell, 30 s locker, 3 min Pause',ex:ropeEx(2)},
 {id:'face',n:'Gesichtsgymnastik',rest:0,rounds:1,ex:[['Hals Schildkröte',30],['Hals Hände an Backe, Kinn nach unten',30],['Hals Zunge raus',30],['Hals Apfelbiss',30],['Kinn Faust unter Kinn',30],['Kinn Zunge an Gaumen',30],['Kinn Mundwinkel Finger nach oben',30],['Kinn Eichhörnchen',30],['Mund Kuss',30],['Mund U sagen',30],['Mund Oberlippe über Zähne spannen',30],['Mund O Marilyn',30],['Augen unter Auge spannen',30],['Augen Backenzähne, Hände Schläfe',30],['Augen zudrücken',30],['Augen aufreissen 20x',30],['Augen rollen',30],['Wangen Grinsen',30],['Wangen O Lachen',30],['Wangen Lachen, Hände Wangen',30],['Wangen Lift',30],['Stirn Fäuste neben Augenbrauen',30]]},
 {id:'back',n:'Unterer Rücken stärken',rest:10,rounds:2,ex:[['Bird Dog',40],['Dead Bug',40],['Glute Bridge auf einem Bein',40],['Hip Thrust',40],['Clamshells',40],['Einbeinige Kniebeugen',40],['Step Ups',40],['Plank',40],['Side Plank',40]]},
 {id:'feet',n:'Füsse',rest:0,rounds:1,sw:5,ex:[['Knien',240],['Mit Golfball stehen (links)',180],['Mit Golfball stehen (rechts)',180,1],['Unterschenkel abrollen (links)',240],['Unterschenkel abrollen (rechts)',240,1],['Füsse zusammen, Zehen zusammen',180],['Füsse krallen',180]]},
 {id:'stretch',n:'Dehnen',silent:1,rest:10,rounds:1,ex:[['Dehnübung 1',45],['Dehnübung 2',45],['Dehnübung 3',45],['Dehnübung 4',45],['Dehnübung 5',45],['Dehnübung 6',45]]}];
-function progSteps(p){const st=[],N=p.ex.length*p.rounds;let k=0;
+function ropeSteps(p){const st=[],N=p.blocks*10;
+st.push({n:'Bereit machen',s:10,k:'rest',lab:p.n,nh:1});
+st.push({n:'Locker seilspringen',c:'Ruhiges Tempo, kleine Sprünge auf dem Ballen. In der letzten Minute etwas schneller.',s:180,k:'ex',lab:'Aufwärmen',nh:1});
+for(let i=1;i<=N;i++){st.push({n:'Schnell springen',c:'Hohes Tempo oder Knie hoch. Du kannst nur noch einzelne Wörter sagen. Seil verhakt? Ohne Seil weiterspringen.',s:30,k:'ex',lab:'Intervall '+i+' von '+N,nh:1});
+if(i<N)st.push(i%10?{n:'Locker gehen oder wippen',s:30,k:'rest',nh:1}:{n:'Blockpause, locker gehen',s:180,k:'rest',nh:1})}
+st.push({n:'Locker gehen',c:'Ruhig ausatmen und den Puls sinken lassen.',s:180,k:'ex',lab:'Ausklingen',nh:1});
+return st}
+function progSteps(p){if(p.blocks)return ropeSteps(p);const st=[],N=p.ex.length*p.rounds;let k=0;
 st.push({n:'Bereit machen',c:'Erste Übung: '+p.ex[0][0],s:10,k:'rest',lab:p.n,nh:1,say:'Gleich geht’s los. '+p.n+'. Erste Übung: '+p.ex[0][0]});
 for(let r=1;r<=p.rounds;r++)p.ex.forEach((e,i)=>{
 if(e[2])st.push({n:'Seiten wechseln',c:'Als Nächstes: '+e[0],s:p.sw||5,k:'rest',lab:'Seiten wechseln',nh:1,say:'Seiten wechseln'});
@@ -520,10 +530,10 @@ function vZusatz(){
 const wk=TS.prog.filter(x=>WKY(D0(x.d))===WKc());
 return `<p class="sub">${wk.length} Zusatztraining${wk.length==1?'':'s'} diese Woche</p>
 ${PROG.map(p=>{const n=wk.filter(x=>x.id===p.id).length,last=TS.prog.filter(x=>x.id===p.id).map(x=>x.d).sort().pop();return `<section class="card"><div class="rowsp"><h3>${esc(p.n)}</h3><span class="m nw">${fmtT(progTot(p))} min</span></div>
-<p class="m">${p.ex.length} Übungen${p.rounds>1?' · '+p.rounds+' Runden':''}${p.rest?' · '+p.rest+' s Ruhe':''}${n?' · diese Woche '+n+'×':''}${last?' · zuletzt '+D0(last).toLocaleDateString('de-CH',{day:'numeric',month:'short'}):''}</p>
+<p class="m">${p.info||p.ex.length+' Übungen'}${p.rounds>1?' · '+p.rounds+' Runden':''}${p.rest?' · '+p.rest+' s Ruhe':''}${n?' · diese Woche '+n+'×':''}${last?' · zuletzt '+D0(last).toLocaleDateString('de-CH',{day:'numeric',month:'short'}):''}</p>
 <button class="btn1 full" data-a="progStart" data-v="${p.id}">Starten</button>
 <details><summary class="m">Übungen ansehen</summary>${p.ex.map(e=>`<div class="log"><span>${esc(e[0])}</span><span class="m">${fmtT(e[1])}</span></div>`).join('')}</details></section>`}).join('')}
-<p class="note">Mit Sprachansage, dabei pausiert deine Musik. Dehnen läuft nur mit Pieptönen.</p>`}
+<p class="note">Mit Sprachansage, dabei pausiert deine Musik. Springseil und Dehnen laufen nur mit Pieptönen, deine Musik läuft weiter.</p>`}
 
 function vRefl(){
 return `<p class="sub">Einmal pro Woche, zum Beispiel am Montag.${reflThisWeek()?' <b class="ok">Diese Woche erledigt ✓</b>':''}</p>
